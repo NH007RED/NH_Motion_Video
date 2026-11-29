@@ -1,0 +1,40 @@
+name: NH Remotion Cloud Render
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  render-mp4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Remotion Project
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Linux Chrome & FFmpeg Dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 || true
+
+      - name: Install NPM Dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Render Full HD MP4 (Remotion)
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts MainVideo out/video.mp4 --codec=h264 --crf=20 --concurrency=4 --gl=angle
+          ls -lh out/video.mp4
+
+      - name: Upload Rendered MP4 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: remotion-video-mp4
+          path: out/video.mp4
+          retention-days: 7
