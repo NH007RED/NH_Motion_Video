@@ -1,9 +1,12 @@
 import React, { CSSProperties } from 'react';
 import {
   AbsoluteFill,
+  Audio,
+  Sequence,
   Series,
   interpolate,
   spring,
+  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
@@ -31,12 +34,14 @@ const clamp = {
   extrapolateRight: 'clamp',
 } as const;
 
-const useSceneOpacity = (durationInFrames: number, fadeFrames = 12): number => {
+const useSceneOpacity = (durationOverride?: number, fadeFrames = 12): number => {
   const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const total = durationOverride ?? durationInFrames;
   const fadeIn = interpolate(frame, [0, fadeFrames], [0, 1], clamp);
   const fadeOut = interpolate(
     frame,
-    [durationInFrames - fadeFrames, durationInFrames],
+    [total - fadeFrames, total],
     [1, 0],
     clamp
   );
@@ -47,29 +52,70 @@ interface GlassCardProps {
   children: React.ReactNode;
   style?: CSSProperties;
   accentColor?: string;
+  tiltSeed?: number;
 }
 
 const GlassCard: React.FC<GlassCardProps> = ({
   children,
   style,
   accentColor,
-}) => (
-  <div
-    style={{
-      background:
-        'linear-gradient(145deg, rgba(20, 29, 49, 0.82) 0%, rgba(10, 15, 28, 0.88) 100%)',
-      border: `1px solid ${accentColor ? `${accentColor}55` : COLORS.surfaceBorder}`,
-      borderRadius: 28,
-      boxShadow: accentColor
-        ? `0 24px 60px rgba(0, 0, 0, 0.55), 0 0 42px ${accentColor}22`
-        : '0 24px 60px rgba(0, 0, 0, 0.55)',
-      backdropFilter: 'blur(16px)',
-      ...style,
-    }}
-  >
-    {children}
-  </div>
-);
+  tiltSeed = 0,
+}) => {
+  const frame = useCurrentFrame();
+  const tiltX = Math.sin((frame + tiltSeed * 25) / 52) * 2.4;
+  const tiltY = Math.cos((frame + tiltSeed * 19) / 64) * 3.2;
+  const baseTransform = style?.transform ? `${style.transform} ` : '';
+
+  return (
+    <div
+      style={{
+        background:
+          'linear-gradient(145deg, rgba(20, 29, 49, 0.84) 0%, rgba(10, 15, 28, 0.9) 100%)',
+        border: `1px solid ${accentColor ? `${accentColor}55` : COLORS.surfaceBorder}`,
+        borderRadius: 28,
+        boxShadow: accentColor
+          ? `0 24px 60px rgba(0, 0, 0, 0.55), 0 0 42px ${accentColor}22`
+          : '0 24px 60px rgba(0, 0, 0, 0.55)',
+        backdropFilter: 'blur(16px)',
+        transformStyle: 'preserve-3d',
+        ...style,
+        transform: `${baseTransform}perspective(1200px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`,
+      }}
+    >
+      {children}
+    </div>
+  );
+};
+
+interface NeonSweepTitleProps {
+  text: string;
+  style?: CSSProperties;
+  accent?: string;
+}
+
+const NeonSweepTitle: React.FC<NeonSweepTitleProps> = ({
+  text,
+  style,
+  accent = COLORS.blue,
+}) => {
+  const frame = useCurrentFrame();
+  const sweepPos = interpolate(frame % 150, [0, 150], [-40, 140], clamp);
+
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        backgroundImage: `linear-gradient(110deg, ${COLORS.textPrimary} ${sweepPos - 22}%, ${accent} ${sweepPos - 6}%, #FFFFFF ${sweepPos}%, ${accent} ${sweepPos + 6}%, ${COLORS.textPrimary} ${sweepPos + 22}%)`,
+        WebkitBackgroundClip: 'text',
+        WebkitTextFillColor: 'transparent',
+        filter: `drop-shadow(0 0 18px ${accent}44)`,
+        ...style,
+      }}
+    >
+      {text}
+    </span>
+  );
+};
 
 interface StepHeaderProps {
   step: string;
@@ -138,7 +184,7 @@ const StepHeader: React.FC<StepHeaderProps> = ({
           lineHeight: 1.08,
         }}
       >
-        {title}
+        <NeonSweepTitle text={title} accent={accent} />
       </h2>
       <p
         style={{
@@ -267,6 +313,36 @@ const AmbientBackground: React.FC = () => {
           background: `radial-gradient(circle, ${COLORS.yellow}1F 0%, transparent 70%)`,
         }}
       />
+      {/* Animated Floating Star Particles */}
+      {Array.from({ length: 36 }).map((_, idx) => {
+        const seed = idx + 1;
+        const baseX = ((seed * 197) % 1840) + 40;
+        const baseY = ((seed * 313) % 1020) + 30;
+        const size = (seed % 3) * 2 + 2.5;
+        const speed = 0.35 + (seed % 5) * 0.14;
+        const yPos = ((baseY - frame * speed) % 1120 + 1120) % 1120 - 20;
+        const xPos = baseX + Math.sin(frame / (42 + (seed % 20)) + seed) * 18;
+        const twinkle = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(frame / (16 + (seed % 14)) + seed * 1.7));
+        const palette = [COLORS.blue, '#BAE6FD', COLORS.yellow, COLORS.green, '#FFFFFF'];
+        const color = palette[seed % palette.length];
+
+        return (
+          <div
+            key={seed}
+            style={{
+              position: 'absolute',
+              left: xPos,
+              top: yPos,
+              width: size,
+              height: size,
+              borderRadius: '50%',
+              background: color,
+              opacity: twinkle,
+              boxShadow: `0 0 ${size * 3}px ${color}`,
+            }}
+          />
+        );
+      })}
     </AbsoluteFill>
   );
 };
@@ -276,8 +352,8 @@ const AmbientBackground: React.FC = () => {
 /* -------------------------------------------------------------------------- */
 const Scene1HookIntro: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const opacity = useSceneOpacity(240, 14);
+  const { fps, durationInFrames } = useVideoConfig();
+  const opacity = useSceneOpacity(durationInFrames, 14);
 
   const logoSlam = spring({
     frame: Math.max(0, frame - 6),
@@ -300,9 +376,9 @@ const Scene1HookIntro: React.FC = () => {
     config: { damping: 16, stiffness: 115 },
   });
 
-  const ring1Rot = interpolate(frame, [0, 240], [0, 140]);
-  const ring2Rot = interpolate(frame, [0, 240], [0, -190]);
-  const ring3Rot = interpolate(frame, [0, 240], [0, 95]);
+  const ring1Rot = interpolate(frame, [0, durationInFrames], [0, 260]);
+  const ring2Rot = interpolate(frame, [0, durationInFrames], [0, -340]);
+  const ring3Rot = interpolate(frame, [0, durationInFrames], [0, 185]);
 
   return (
     <AbsoluteFill
@@ -313,7 +389,7 @@ const Scene1HookIntro: React.FC = () => {
         padding: 96,
       }}
     >
-      {/* Glowing Orbital Rings */}
+      {/* Glowing Orbital Rings + Satellites */}
       <div
         style={{
           position: 'absolute',
@@ -326,7 +402,21 @@ const Scene1HookIntro: React.FC = () => {
           boxShadow: `0 0 60px ${COLORS.blue}22`,
           transform: `rotate(${ring1Rot}deg) scale(${interpolate(logoSlam, [0, 1], [0.7, 1])})`,
         }}
-      />
+      >
+        <div
+          style={{
+            position: 'absolute',
+            top: -8,
+            left: '50%',
+            width: 16,
+            height: 16,
+            marginLeft: -8,
+            borderRadius: '50%',
+            background: COLORS.blue,
+            boxShadow: `0 0 22px ${COLORS.blue}`,
+          }}
+        />
+      </div>
       <div
         style={{
           position: 'absolute',
@@ -337,7 +427,21 @@ const Scene1HookIntro: React.FC = () => {
           borderBottomColor: COLORS.red,
           transform: `rotate(${ring2Rot}deg) scale(${interpolate(logoSlam, [0, 1], [0.65, 1])})`,
         }}
-      />
+      >
+        <div
+          style={{
+            position: 'absolute',
+            bottom: -7,
+            left: '50%',
+            width: 14,
+            height: 14,
+            marginLeft: -7,
+            borderRadius: '50%',
+            background: COLORS.red,
+            boxShadow: `0 0 20px ${COLORS.red}`,
+          }}
+        />
+      </div>
       <div
         style={{
           position: 'absolute',
@@ -348,7 +452,21 @@ const Scene1HookIntro: React.FC = () => {
           borderLeftColor: COLORS.yellow,
           transform: `rotate(${ring3Rot}deg)`,
         }}
-      />
+      >
+        <div
+          style={{
+            position: 'absolute',
+            left: -7,
+            top: '50%',
+            width: 14,
+            height: 14,
+            marginTop: -7,
+            borderRadius: '50%',
+            background: COLORS.yellow,
+            boxShadow: `0 0 20px ${COLORS.yellow}`,
+          }}
+        />
+      </div>
 
       {/* Arch A Logo Slam */}
       <div
@@ -381,12 +499,9 @@ const Scene1HookIntro: React.FC = () => {
             fontWeight: 900,
             letterSpacing: -1.5,
             lineHeight: 1.05,
-            background: `linear-gradient(90deg, ${COLORS.textPrimary} 0%, #BAE6FD 48%, ${COLORS.blue} 100%)`,
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
           }}
         >
-          NH ANTIGRAVITY LINUX OS
+          <NeonSweepTitle text="NH ANTIGRAVITY LINUX OS" accent={COLORS.blue} />
         </h1>
       </div>
 
@@ -455,7 +570,7 @@ const VIDEO_SKILLS = [
 const Scene2LinuxDesktop: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const opacity = useSceneOpacity(300, 12);
+  const opacity = useSceneOpacity(undefined, 12);
 
   const windowSpring = spring({
     frame: Math.max(0, frame - 10),
@@ -687,7 +802,7 @@ const CODE_LINES = [
 const Scene3AiScriptCode: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const opacity = useSceneOpacity(300, 12);
+  const opacity = useSceneOpacity(undefined, 12);
 
   const cardSpring = spring({
     frame: Math.max(0, frame - 10),
@@ -893,7 +1008,7 @@ const Scene3AiScriptCode: React.FC = () => {
 const Scene4CloudRender: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const opacity = useSceneOpacity(300, 12);
+  const opacity = useSceneOpacity(undefined, 12);
 
   const n1 = spring({ frame: Math.max(0, frame - 12), fps, config: { damping: 14, stiffness: 130 } });
   const n2 = spring({ frame: Math.max(0, frame - 36), fps, config: { damping: 14, stiffness: 130 } });
@@ -965,13 +1080,22 @@ const Scene4CloudRender: React.FC = () => {
             top: '50%',
             left: 180,
             right: 180,
-            height: 10,
+            height: 12,
             transform: 'translateY(-50%)',
             background: 'rgba(255,255,255,0.08)',
             borderRadius: 999,
             overflow: 'hidden',
+            boxShadow: `0 0 24px ${COLORS.blue}33`,
           }}
         >
+          {/* Persistent subtle pipeline beam */}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: `linear-gradient(90deg, ${COLORS.blue}44, ${COLORS.yellow}44, ${COLORS.green}44)`,
+            }}
+          />
           {/* Traveling glowing pulse */}
           <div
             style={{
@@ -979,10 +1103,10 @@ const Scene4CloudRender: React.FC = () => {
               top: 0,
               bottom: 0,
               left: `${pulseX - 18}%`,
-              width: '22%',
+              width: '26%',
               borderRadius: 999,
-              background: `linear-gradient(90deg, transparent, ${COLORS.blue}, ${COLORS.yellow}, ${COLORS.green}, transparent)`,
-              boxShadow: `0 0 28px ${COLORS.blue}`,
+              background: `linear-gradient(90deg, transparent, ${COLORS.blue}, #FFFFFF, ${COLORS.yellow}, ${COLORS.green}, transparent)`,
+              boxShadow: `0 0 34px ${COLORS.blue}, 0 0 18px #FFFFFF`,
             }}
           />
         </div>
@@ -1113,7 +1237,7 @@ const KPI_CARDS = [
 const Scene5FeaturesShowcase: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const opacity = useSceneOpacity(360, 12);
+  const opacity = useSceneOpacity(undefined, 12);
 
   return (
     <AbsoluteFill
@@ -1215,7 +1339,7 @@ const Scene5FeaturesShowcase: React.FC = () => {
 /* -------------------------------------------------------------------------- */
 const Scene6Outro: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
 
   const enter = spring({
     frame: Math.max(0, frame - 6),
@@ -1224,9 +1348,9 @@ const Scene6Outro: React.FC = () => {
   });
 
   // Clean zoom-out finale + smooth fade-out at the end
-  const zoomOut = interpolate(frame, [0, 300], [1.08, 0.92], clamp);
+  const zoomOut = interpolate(frame, [0, durationInFrames], [1.08, 0.92], clamp);
   const fadeIn = interpolate(frame, [0, 16], [0, 1], clamp);
-  const fadeOut = interpolate(frame, [260, 300], [1, 0], clamp);
+  const fadeOut = interpolate(frame, [durationInFrames - 40, durationInFrames], [1, 0], clamp);
 
   return (
     <AbsoluteFill
@@ -1259,7 +1383,7 @@ const Scene6Outro: React.FC = () => {
             letterSpacing: -1.5,
           }}
         >
-          Start Creating From Your Phone
+          <NeonSweepTitle text="Start Creating From Your Phone" accent={COLORS.blue} />
         </h2>
 
         <div
@@ -1306,6 +1430,188 @@ const Scene6Outro: React.FC = () => {
 };
 
 /* -------------------------------------------------------------------------- */
+/* KARAOKE-STYLE KINETIC SUBTITLES                                            */
+/* -------------------------------------------------------------------------- */
+interface SubtitleCue {
+  startFrame: number;
+  endFrame: number;
+  words: string[];
+}
+
+const SUBTITLE_CUES: SubtitleCue[] = [
+  // Scene 1 (0–480f, 0–16s): Hook & Intro
+  {
+    startFrame: 6,
+    endFrame: 70,
+    words: ['NH', 'Antigravity', 'Linux', 'OS!'],
+  },
+  {
+    startFrame: 75,
+    endFrame: 255,
+    words: ['Ab', 'apne', 'Android', 'phone', 'par', 'pro', 'motion', 'graphics', 'video', 'banao'],
+  },
+  {
+    startFrame: 260,
+    endFrame: 465,
+    words: ['100%', 'Free,', 'zero', 'PC', 'needed', '—', 'seedha', 'Full', 'HD', '1080p', 'output!'],
+  },
+  // Scene 2 (480–915f, 16–30.5s): Step 01 Linux Desktop & Skills
+  {
+    startFrame: 498,
+    endFrame: 690,
+    words: ['Step', '1:', 'NH', 'Antigravity', 'Linux', 'Desktop', 'aur', 'Video', 'Skills', 'ready', 'hain'],
+  },
+  {
+    startFrame: 695,
+    endFrame: 902,
+    words: ['Remotion,', 'FFmpeg,', 'Subtitles', 'aur', 'Motion', 'Design', 'sab', 'built-in!'],
+  },
+  // Scene 3 (915–1470f, 30.5–49s): Step 02 AI Script & Remotion Code
+  {
+    startFrame: 932,
+    endFrame: 1190,
+    words: ['Step', '2:', 'Bas', 'ek', 'prompt', 'likho', 'aur', 'AI', 'Remotion', 'code', 'generate', 'karega'],
+  },
+  {
+    startFrame: 1195,
+    endFrame: 1455,
+    words: ['Deterministic', 'React', 'animations,', 'spring', 'physics', 'aur', 'audio', 'sync!'],
+  },
+  // Scene 4 (1470–1980f, 49–66s): Step 03 1-Tap Cloud Render
+  {
+    startFrame: 1485,
+    endFrame: 1730,
+    words: ['Step', '3:', 'Phone', 'workspace', 'se', 'GitHub', 'Actions', 'Ubuntu', 'server', 'par', 'push', 'karo'],
+  },
+  {
+    startFrame: 1735,
+    endFrame: 1968,
+    words: ['Zero', 'phone', 'overheating', '—', '1-tap', 'cloud', 'render', 'se', '1080p', 'MP4', 'ready!'],
+  },
+  // Scene 5 (1980–2355f, 66–78.5s): Features Showcase
+  {
+    startFrame: 1995,
+    endFrame: 2170,
+    words: ['100%', 'Free', 'cloud', 'rendering,', '60fps', 'smooth', 'studio', 'quality'],
+  },
+  {
+    startFrame: 2175,
+    endFrame: 2342,
+    words: ['Pro', 'color', 'grading,', 'SFX', 'aur', 'kinetic', 'captions', 'ke', 'saath!'],
+  },
+  // Scene 6 (2355–2681f, 78.5–89.37s): Outro
+  {
+    startFrame: 2375,
+    endFrame: 2530,
+    words: ['Start', 'creating', 'pro', 'videos', 'directly', 'from', 'your', 'phone!'],
+  },
+  {
+    startFrame: 2535,
+    endFrame: 2655,
+    words: ['Subscribe', 'karo', '—', 'Powered', 'by', 'NH', 'Developer!'],
+  },
+];
+
+const KineticSubtitles: React.FC = () => {
+  const frame = useCurrentFrame();
+  const activeCue = SUBTITLE_CUES.find(
+    (cue) => frame >= cue.startFrame && frame <= cue.endFrame
+  );
+
+  if (!activeCue) {
+    return null;
+  }
+
+  const totalCueFrames = Math.max(1, activeCue.endFrame - activeCue.startFrame);
+  const progress = interpolate(
+    frame,
+    [activeCue.startFrame, activeCue.endFrame],
+    [0, activeCue.words.length],
+    clamp
+  );
+  const fadeIn = interpolate(
+    frame,
+    [activeCue.startFrame, activeCue.startFrame + 6],
+    [0, 1],
+    clamp
+  );
+  const fadeOut = interpolate(
+    frame,
+    [activeCue.endFrame - 6, activeCue.endFrame],
+    [1, 0],
+    clamp
+  );
+  const opacity = Math.min(fadeIn, fadeOut);
+  const popY = interpolate(
+    Math.min(1, (frame - activeCue.startFrame) / Math.min(8, totalCueFrames)),
+    [0, 1],
+    [12, 0],
+    clamp
+  );
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        bottom: 72,
+        left: 0,
+        right: 0,
+        display: 'flex',
+        justifyContent: 'center',
+        pointerEvents: 'none',
+        opacity,
+        transform: `translateY(${popY}px)`,
+        zIndex: 30,
+      }}
+    >
+      <div
+        style={{
+          display: 'inline-flex',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          gap: '8px 12px',
+          maxWidth: 1420,
+          padding: '14px 32px',
+          borderRadius: 20,
+          background: 'rgba(5, 8, 15, 0.84)',
+          border: '1px solid rgba(255, 255, 255, 0.16)',
+          boxShadow: '0 14px 40px rgba(0, 0, 0, 0.65)',
+          backdropFilter: 'blur(12px)',
+        }}
+      >
+        {activeCue.words.map((word, idx) => {
+          const isCurrent = Math.floor(progress) === idx;
+          const isSpoken = idx < Math.floor(progress);
+          return (
+            <span
+              key={`${activeCue.startFrame}-${idx}`}
+              style={{
+                fontSize: 34,
+                fontWeight: 800,
+                fontFamily: FONT_SANS,
+                letterSpacing: -0.3,
+                color: isCurrent
+                  ? COLORS.yellow
+                  : isSpoken
+                  ? COLORS.textPrimary
+                  : 'rgba(148, 163, 184, 0.85)',
+                transform: isCurrent ? 'scale(1.08)' : 'scale(1)',
+                textShadow: isCurrent
+                  ? `0 0 18px ${COLORS.yellow}88, 0 2px 8px rgba(0,0,0,0.9)`
+                  : '0 2px 8px rgba(0,0,0,0.9)',
+                display: 'inline-block',
+              }}
+            >
+              {word}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
 /* PERSISTENT BOTTOM PROGRESS BAR                                             */
 /* -------------------------------------------------------------------------- */
 const BottomProgressBar: React.FC = () => {
@@ -1323,7 +1629,7 @@ const BottomProgressBar: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          bottom: 24,
+          bottom: 20,
           left: 64,
           right: 64,
           display: 'flex',
@@ -1333,12 +1639,29 @@ const BottomProgressBar: React.FC = () => {
           fontWeight: 600,
           color: COLORS.textSecondary,
           fontFamily: FONT_SANS,
+          zIndex: 25,
         }}
       >
         <span>NH Antigravity Linux OS • Full HD Tutorial</span>
-        <span style={{ fontFamily: FONT_MONO }}>
-          {fmt(currentSec)} / {fmt(totalSec)} • {Math.round(progress)}%
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+          <span style={{ fontFamily: FONT_MONO }}>
+            {fmt(currentSec)} / {fmt(totalSec)} • {Math.round(progress)}%
+          </span>
+          <span
+            style={{
+              padding: '5px 14px',
+              borderRadius: 999,
+              background: 'rgba(15, 23, 42, 0.82)',
+              border: '1px solid rgba(66, 133, 244, 0.4)',
+              fontSize: 16,
+              fontWeight: 700,
+              color: COLORS.textPrimary,
+              letterSpacing: 0.4,
+            }}
+          >
+            Powered by <span style={{ color: COLORS.blue }}>NH Developer</span>
+          </span>
+        </div>
       </div>
       <div
         style={{
@@ -1348,6 +1671,7 @@ const BottomProgressBar: React.FC = () => {
           right: 0,
           height: 8,
           background: 'rgba(255, 255, 255, 0.08)',
+          zIndex: 25,
         }}
       >
         <div
@@ -1366,6 +1690,23 @@ const BottomProgressBar: React.FC = () => {
 /* -------------------------------------------------------------------------- */
 /* MAIN COMPOSITION                                                           */
 /* -------------------------------------------------------------------------- */
+const WHOOSH_FRAMES = [472, 907, 1462, 1972, 2347];
+const POP_FRAMES = [
+  6,
+  62,
+  495,
+  540,
+  930,
+  990,
+  1482,
+  1506,
+  1530,
+  1992,
+  2010,
+  2028,
+  2375,
+];
+
 export const MainVideo: React.FC = () => {
   return (
     <AbsoluteFill
@@ -1375,40 +1716,58 @@ export const MainVideo: React.FC = () => {
         backgroundColor: COLORS.obsidian,
       }}
     >
+      {/* Master Voiceover */}
+      <Audio src={staticFile('voiceover.mp3')} volume={1.0} />
+
+      {/* Scene Transition Whooshes */}
+      {WHOOSH_FRAMES.map((from) => (
+        <Sequence key={`whoosh-${from}`} from={from} durationInFrames={15}>
+          <Audio src={staticFile('sfx_whoosh.wav')} volume={0.35} />
+        </Sequence>
+      ))}
+
+      {/* Card & Badge Entrance Pops */}
+      {POP_FRAMES.map((from) => (
+        <Sequence key={`pop-${from}`} from={from} durationInFrames={10}>
+          <Audio src={staticFile('sfx_pop.wav')} volume={0.28} />
+        </Sequence>
+      ))}
+
       <AmbientBackground />
 
       <Series>
-        {/* Scene 1: 0–8s (240 frames) */}
-        <Series.Sequence durationInFrames={240}>
+        {/* Scene 1: 0–16s (480 frames) */}
+        <Series.Sequence durationInFrames={480}>
           <Scene1HookIntro />
         </Series.Sequence>
 
-        {/* Scene 2: 8–18s (300 frames) */}
-        <Series.Sequence durationInFrames={300}>
+        {/* Scene 2: 16–30.5s (435 frames) */}
+        <Series.Sequence durationInFrames={435}>
           <Scene2LinuxDesktop />
         </Series.Sequence>
 
-        {/* Scene 3: 18–28s (300 frames) */}
-        <Series.Sequence durationInFrames={300}>
+        {/* Scene 3: 30.5–49s (555 frames) */}
+        <Series.Sequence durationInFrames={555}>
           <Scene3AiScriptCode />
         </Series.Sequence>
 
-        {/* Scene 4: 28–38s (300 frames) */}
-        <Series.Sequence durationInFrames={300}>
+        {/* Scene 4: 49–66s (510 frames) */}
+        <Series.Sequence durationInFrames={510}>
           <Scene4CloudRender />
         </Series.Sequence>
 
-        {/* Scene 5: 38–50s (360 frames) */}
-        <Series.Sequence durationInFrames={360}>
+        {/* Scene 5: 66–78.5s (375 frames) */}
+        <Series.Sequence durationInFrames={375}>
           <Scene5FeaturesShowcase />
         </Series.Sequence>
 
-        {/* Scene 6: 50–60s (300 frames) */}
-        <Series.Sequence durationInFrames={300}>
+        {/* Scene 6: 78.5–89.37s (326 frames) */}
+        <Series.Sequence durationInFrames={326}>
           <Scene6Outro />
         </Series.Sequence>
       </Series>
 
+      <KineticSubtitles />
       <BottomProgressBar />
     </AbsoluteFill>
   );
