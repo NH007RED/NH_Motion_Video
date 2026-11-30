@@ -13,14 +13,15 @@ export const AntigravityLogoIcon: React.FC<IconProps> = ({
   secondaryColor = '#818CF8',
   style,
 }) => {
-  const gradId = React.useId();
+  const rawId = React.useId();
+  const gradId = `ag-grad-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 32 32"
       fill="none"
-      style={style}
+      style={{ display: 'block', flexShrink: 0, ...style }}
     >
       <defs>
         <linearGradient id={gradId} x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
@@ -28,18 +29,87 @@ export const AntigravityLogoIcon: React.FC<IconProps> = ({
           <stop offset="100%" stopColor={secondaryColor} />
         </linearGradient>
       </defs>
-      <circle cx="16" cy="16" r="13.5" stroke={`url(#${gradId})`} strokeWidth="2" strokeDasharray="5 3" />
+      <circle cx="16" cy="16" r="13.5" stroke={color} strokeOpacity="0.45" strokeWidth="1.5" />
+      <circle cx="16" cy="16" r="13.5" stroke={`url(#${gradId})`} strokeWidth="2.2" strokeDasharray="6 3" />
       <path
         d="M16 5.5L23.5 23.5L16 19.5L8.5 23.5L16 5.5Z"
         fill={`url(#${gradId})`}
         stroke="#FFFFFF"
-        strokeWidth="1.2"
+        strokeWidth="1.3"
         strokeLinejoin="round"
       />
-      <circle cx="16" cy="14" r="2.2" fill="#0F172A" />
+      <circle cx="16" cy="14" r="2.3" fill="#0F172A" stroke="#FFFFFF" strokeWidth="0.8" />
     </svg>
   );
 };
+
+export const CodeLayersIcon: React.FC<IconProps> = ({
+  size = 24,
+  color = '#EC4899',
+  style,
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    style={{ display: 'block', flexShrink: 0, ...style }}
+  >
+    <path
+      d="M12 3L21 7.5L12 12L3 7.5L12 3Z"
+      fill={color}
+      fillOpacity="0.28"
+      stroke={color}
+      strokeWidth="1.9"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M3 12L12 16.5L21 12"
+      stroke={color}
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M3 16.5L12 21L21 16.5"
+      stroke={color}
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const RocketLaunchIcon: React.FC<IconProps> = ({
+  size = 24,
+  color = '#38BDF8',
+  style,
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    style={{ display: 'block', flexShrink: 0, ...style }}
+  >
+    <path
+      d="M14.5 3.5C17.8 3.5 20.5 6.2 20.5 9.5C20.5 13.8 16 17.5 11.5 19L5 12.5C6.5 8 10.2 3.5 14.5 3.5Z"
+      fill={color}
+      fillOpacity="0.22"
+      stroke={color}
+      strokeWidth="1.9"
+      strokeLinejoin="round"
+    />
+    <circle cx="14.5" cy="9.5" r="2" fill={color} />
+    <path
+      d="M5 12.5L3 14.5L6.5 15.5L8.5 17.5L9.5 21L11.5 19"
+      stroke={color}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 export const SparklesIcon: React.FC<IconProps> = ({
   size = 22,

@@ -15,10 +15,12 @@ import {
   AntigravityLogoIcon,
   CheckBoltIcon,
   CloudPlayIcon,
+  CodeLayersIcon,
   CrosshairIcon,
   FilmStudioIcon,
   LikeThumbIcon,
   MicWaveIcon,
+  RocketLaunchIcon,
   SceneStepIcon,
   ShareNodesIcon,
   SparklesIcon,
@@ -194,8 +196,11 @@ export const SCENES: SceneConfig[] = [
   },
 ];
 
-export const INTRO_DURATION_IN_FRAMES = 90; // 3.0s @ 30fps
-export const OUTRO_DURATION_IN_FRAMES = 135; // 4.5s @ 30fps
+// Exact durations probed via ffprobe at 30fps (intro.mp3: 21.551s -> 647f, outro.mp3: 19.226s -> 577f) + breathing pause
+export const INTRO_AUDIO_FRAMES = 647;
+export const OUTRO_AUDIO_FRAMES = 577;
+export const INTRO_DURATION_IN_FRAMES = INTRO_AUDIO_FRAMES + BREATHING_FRAMES; // 655f (~21.83s @ 30fps)
+export const OUTRO_DURATION_IN_FRAMES = OUTRO_AUDIO_FRAMES + BREATHING_FRAMES; // 585f (~19.50s @ 30fps)
 
 const SCENES_DURATION_IN_FRAMES = SCENES.reduce(
   (acc, scene) => acc + scene.durationInFrames,
@@ -1297,13 +1302,13 @@ const IntroView: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const enterOpacity = interpolate(frame, [0, 10], [0, 1], {
+  const enterOpacity = interpolate(frame, [0, 14], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
   const exitOpacity = interpolate(
     frame,
-    [INTRO_DURATION_IN_FRAMES - 12, INTRO_DURATION_IN_FRAMES],
+    [INTRO_DURATION_IN_FRAMES - 14, INTRO_DURATION_IN_FRAMES],
     [1, 0],
     {
       extrapolateLeft: 'clamp',
@@ -1315,44 +1320,87 @@ const IntroView: React.FC = () => {
   const badgeSpring = spring({
     frame,
     fps,
-    config: { damping: 15, stiffness: 130 },
+    config: { damping: 14, stiffness: 120 },
   });
   const titleSpring = spring({
-    frame: Math.max(0, frame - 6),
+    frame: Math.max(0, frame - 8),
     fps,
-    config: { damping: 16, stiffness: 110, mass: 0.9 },
+    config: { damping: 16, stiffness: 105, mass: 0.9 },
   });
   const subSpring = spring({
-    frame: Math.max(0, frame - 16),
+    frame: Math.max(0, frame - 22),
     fps,
-    config: { damping: 16, stiffness: 105 },
+    config: { damping: 16, stiffness: 100 },
   });
-  const chipsSpring = spring({
-    frame: Math.max(0, frame - 26),
+  const pipelineSpring = spring({
+    frame: Math.max(0, frame - 42),
     fps,
-    config: { damping: 15, stiffness: 115 },
+    config: { damping: 15, stiffness: 105 },
+  });
+  const footerSpring = spring({
+    frame: Math.max(0, frame - 68),
+    fps,
+    config: { damping: 15, stiffness: 110 },
   });
 
-  const glowPulse = 0.85 + 0.15 * Math.sin(frame * 0.12);
+  const glowPulse = 0.88 + 0.14 * Math.sin(frame * 0.08);
   const exitScale = interpolate(
     frame,
-    [INTRO_DURATION_IN_FRAMES - 12, INTRO_DURATION_IN_FRAMES],
-    [1, 1.04],
+    [INTRO_DURATION_IN_FRAMES - 14, INTRO_DURATION_IN_FRAMES],
+    [1, 1.035],
     {
       extrapolateLeft: 'clamp',
       extrapolateRight: 'clamp',
     }
   );
-  const barWidth = interpolate(frame, [18, INTRO_DURATION_IN_FRAMES - 14], [0, 100], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-    easing: Easing.out(Easing.cubic),
-  });
+  const barWidth = interpolate(
+    frame,
+    [12, INTRO_DURATION_IN_FRAMES - 12],
+    [0, 100],
+    {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+      easing: Easing.linear,
+    }
+  );
 
-  const features = [
-    { label: 'AI Script to Scenes', color: '#38BDF8' },
-    { label: 'In-App ElevenLabs Voice', color: '#818CF8' },
-    { label: 'Free 1080p Cloud Render', color: '#22C55E' },
+  // Paced across ~21.8s (655 frames) so each pipeline card highlights in rhythm with intro voiceover
+  const activeStepIdx = Math.min(
+    3,
+    Math.floor(
+      interpolate(frame, [70, INTRO_AUDIO_FRAMES - 45], [0, 3.99], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      })
+    )
+  );
+  const isSpeaking = frame < INTRO_AUDIO_FRAMES;
+
+  const pipelineSteps = [
+    {
+      step: '01',
+      title: 'AI Script',
+      desc: 'Paste & Auto-Split',
+      color: '#38BDF8',
+    },
+    {
+      step: '02',
+      title: 'ElevenLabs Voice',
+      desc: 'In-App MP3 Sync',
+      color: '#818CF8',
+    },
+    {
+      step: '03',
+      title: 'Motion Code',
+      desc: 'Markers & Captions',
+      color: '#EC4899',
+    },
+    {
+      step: '04',
+      title: '1080p Cloud MP4',
+      desc: '1-Tap Free Render',
+      color: '#22C55E',
+    },
   ];
 
   return (
@@ -1364,30 +1412,32 @@ const IntroView: React.FC = () => {
         fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
       }}
     >
+      <Audio src={staticFile('intro.mp3')} volume={1.0} />
+
       {/* Ambient Radial Orbs */}
       <div
         style={{
           position: 'absolute',
-          width: 780,
-          height: 780,
+          width: 860,
+          height: 860,
           borderRadius: '50%',
-          top: -220,
-          left: -140,
+          top: -260,
+          left: -160,
           background:
-            'radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(56,189,248,0) 70%)',
+            'radial-gradient(circle, rgba(56,189,248,0.24) 0%, rgba(56,189,248,0) 70%)',
           transform: `scale(${glowPulse})`,
         }}
       />
       <div
         style={{
           position: 'absolute',
-          width: 760,
-          height: 760,
+          width: 820,
+          height: 820,
           borderRadius: '50%',
-          bottom: -240,
-          right: -120,
+          bottom: -260,
+          right: -140,
           background:
-            'radial-gradient(circle, rgba(99,102,241,0.24) 0%, rgba(99,102,241,0) 70%)',
+            'radial-gradient(circle, rgba(168,85,247,0.24) 0%, rgba(168,85,247,0) 70%)',
           transform: `scale(${glowPulse})`,
         }}
       />
@@ -1402,29 +1452,119 @@ const IntroView: React.FC = () => {
       />
 
       {/* Deterministic Floating Particles */}
-      <AmbientParticles frame={frame} accentColor="#38BDF8" opacityScale={0.85} />
+      <AmbientParticles frame={frame} accentColor="#38BDF8" opacityScale={0.9} />
+
+      {/* Top Studio HUD & Live Voiceover Spectrum */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 34,
+          left: 72,
+          right: 72,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          zIndex: 30,
+          opacity: badgeSpring,
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '10px 20px',
+            borderRadius: 999,
+            backgroundColor: 'rgba(15, 23, 42, 0.84)',
+            border: '1.5px solid rgba(56, 189, 248, 0.45)',
+            boxShadow: '0 0 24px rgba(56, 189, 248, 0.2)',
+          }}
+        >
+          <span
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: '50%',
+              backgroundColor: '#22C55E',
+              boxShadow: '0 0 12px #22C55E',
+              transform: `scale(${1 + Math.sin(frame * 0.18) * 0.28})`,
+            }}
+          />
+          <span
+            style={{
+              fontSize: 16,
+              fontWeight: 800,
+              letterSpacing: 1.8,
+              color: '#E2E8F0',
+            }}
+          >
+            NH ANTIGRAVITY STUDIO • 1080P 30FPS
+          </span>
+        </div>
+
+        {/* Voiceover Audio Waveform */}
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: '8px 18px',
+            borderRadius: 999,
+            backgroundColor: 'rgba(15, 23, 42, 0.84)',
+            border: '1.5px solid rgba(129, 140, 248, 0.45)',
+          }}
+        >
+          <MicWaveIcon size={20} color="#818CF8" />
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 4,
+              height: 24,
+            }}
+          >
+            {Array.from({ length: 14 }).map((_, barIdx) => {
+              const wave = isSpeaking
+                ? 0.3 + 0.7 * Math.abs(Math.sin(frame * 0.28 + barIdx * 0.85))
+                : 0.18;
+              return (
+                <div
+                  key={barIdx}
+                  style={{
+                    width: 4,
+                    height: `${Math.round(wave * 22)}px`,
+                    borderRadius: 4,
+                    backgroundColor: barIdx % 2 === 0 ? '#38BDF8' : '#818CF8',
+                    opacity: isSpeaking ? 0.95 : 0.35,
+                  }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      </div>
 
       {/* Center Hero Content */}
       <AbsoluteFill
         style={{
           justifyContent: 'center',
           alignItems: 'center',
-          padding: '0 140px',
+          padding: '44px 100px 56px',
           transform: `scale(${exitScale})`,
         }}
       >
-        {/* Rotating Orbital Logo Emblem */}
+        {/* Dual-Ring Orbital Logo Emblem */}
         <div
           style={{
             position: 'relative',
-            width: 96,
-            height: 96,
+            width: 132,
+            height: 132,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             marginBottom: 22,
             opacity: badgeSpring,
-            transform: `scale(${interpolate(badgeSpring, [0, 1], [0.5, 1])})`,
+            transform: `scale(${interpolate(badgeSpring, [0, 1], [0.55, 1])})`,
           }}
         >
           <div
@@ -1432,40 +1572,51 @@ const IntroView: React.FC = () => {
               position: 'absolute',
               inset: 0,
               borderRadius: '50%',
-              border: '2px dashed rgba(56, 189, 248, 0.45)',
-              transform: `rotate(${frame * 1.8}deg)`,
+              border: '2.5px dashed rgba(56, 189, 248, 0.55)',
+              transform: `rotate(${frame * 1.4}deg)`,
             }}
           />
           <div
             style={{
               position: 'absolute',
-              inset: 10,
+              inset: 12,
               borderRadius: '50%',
-              background:
-                'radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, rgba(15, 23, 42, 0.9) 75%)',
-              boxShadow: '0 0 36px rgba(56, 189, 248, 0.4)',
+              border: '2px solid rgba(236, 72, 153, 0.45)',
+              borderTopColor: '#38BDF8',
+              borderBottomColor: '#818CF8',
+              transform: `rotate(${-frame * 2.1}deg)`,
             }}
           />
-          <AntigravityLogoIcon size={52} color="#38BDF8" secondaryColor="#EC4899" />
+          <div
+            style={{
+              position: 'absolute',
+              inset: 18,
+              borderRadius: '50%',
+              background:
+                'radial-gradient(circle, rgba(56, 189, 248, 0.32) 0%, rgba(15, 23, 42, 0.94) 75%)',
+              boxShadow: '0 0 48px rgba(56, 189, 248, 0.48)',
+            }}
+          />
+          <AntigravityLogoIcon size={72} color="#38BDF8" secondaryColor="#EC4899" />
         </div>
 
         {/* Top Badge */}
         <div
           style={{
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
             gap: 12,
-            padding: '10px 24px',
+            padding: '10px 26px',
             borderRadius: 999,
-            backgroundColor: 'rgba(15, 23, 42, 0.85)',
-            border: '1.5px solid rgba(56, 189, 248, 0.55)',
-            boxShadow: '0 0 28px rgba(56, 189, 248, 0.25)',
-            marginBottom: 28,
+            backgroundColor: 'rgba(15, 23, 42, 0.88)',
+            border: '1.5px solid rgba(56, 189, 248, 0.6)',
+            boxShadow: '0 0 30px rgba(56, 189, 248, 0.28)',
+            marginBottom: 22,
             opacity: badgeSpring,
-            transform: `translateY(${interpolate(badgeSpring, [0, 1], [-24, 0])}px) scale(${interpolate(badgeSpring, [0, 1], [0.9, 1])})`,
+            transform: `translateY(${interpolate(badgeSpring, [0, 1], [-20, 0])}px)`,
           }}
         >
-          <SparklesIcon size={20} color="#38BDF8" />
+          <SparklesIcon size={22} color="#38BDF8" />
           <span
             style={{
               fontSize: 20,
@@ -1474,7 +1625,7 @@ const IntroView: React.FC = () => {
               color: '#BAE6FD',
             }}
           >
-            NH ANTIGRAVITY • COMPLETE GUIDE
+            NH ANTIGRAVITY • COMPLETE MOBILE GUIDE
           </span>
         </div>
 
@@ -1483,15 +1634,15 @@ const IntroView: React.FC = () => {
           style={{
             textAlign: 'center',
             opacity: titleSpring,
-            transform: `translateY(${interpolate(titleSpring, [0, 1], [40, 0])}px) scale(${interpolate(titleSpring, [0, 1], [0.94, 1])})`,
+            transform: `translateY(${interpolate(titleSpring, [0, 1], [36, 0])}px) scale(${interpolate(titleSpring, [0, 1], [0.95, 1])})`,
           }}
         >
           <div
             style={{
-              fontSize: 78,
+              fontSize: 72,
               fontWeight: 900,
               lineHeight: 1.08,
-              letterSpacing: -1.5,
+              letterSpacing: -1.4,
               color: '#F8FAFC',
               textShadow: '0 10px 36px rgba(0, 0, 0, 0.65)',
             }}
@@ -1500,14 +1651,14 @@ const IntroView: React.FC = () => {
           </div>
           <div
             style={{
-              fontSize: 84,
+              fontSize: 78,
               fontWeight: 900,
               lineHeight: 1.12,
-              letterSpacing: -1.5,
+              letterSpacing: -1.4,
               background: 'linear-gradient(90deg, #38BDF8 0%, #818CF8 50%, #EC4899 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
-              marginTop: 6,
+              marginTop: 4,
             }}
           >
             Motion Graphics Video
@@ -1517,81 +1668,183 @@ const IntroView: React.FC = () => {
         {/* Subtitle */}
         <div
           style={{
-            marginTop: 26,
-            fontSize: 30,
+            marginTop: 18,
+            fontSize: 28,
             fontWeight: 600,
             color: '#CBD5E1',
             textAlign: 'center',
-            maxWidth: 1050,
+            maxWidth: 1080,
             opacity: subSpring,
-            transform: `translateY(${interpolate(subSpring, [0, 1], [24, 0])}px)`,
+            transform: `translateY(${interpolate(subSpring, [0, 1], [20, 0])}px)`,
           }}
         >
           App Open se Final Full HD 1080p MP4 Render Tak — Step by Step
         </div>
 
-        {/* Feature Chips with Custom SVG Icons */}
+        {/* Animated 4-Step Workflow Pipeline Cards with Bold Custom Icons */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 20,
-            marginTop: 42,
-            opacity: chipsSpring,
-            transform: `translateY(${interpolate(chipsSpring, [0, 1], [24, 0])}px)`,
+            gap: 14,
+            marginTop: 38,
+            opacity: pipelineSpring,
+            transform: `translateY(${interpolate(pipelineSpring, [0, 1], [26, 0])}px)`,
           }}
         >
-          {features.map((feat, fIdx) => (
-            <div
-              key={feat.label}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: '13px 24px',
-                borderRadius: 16,
-                backgroundColor: 'rgba(15, 23, 42, 0.82)',
-                border: `1.5px solid ${feat.color}77`,
-                boxShadow: `0 10px 28px rgba(0, 0, 0, 0.45), 0 0 20px ${feat.color}22`,
-                transform: `translateY(${Math.sin(frame * 0.1 + fIdx * 1.4) * 3}px)`,
-              }}
-            >
-              {fIdx === 0 && <SparklesIcon size={22} color={feat.color} />}
-              {fIdx === 1 && <MicWaveIcon size={22} color={feat.color} />}
-              {fIdx === 2 && <CloudPlayIcon size={22} color={feat.color} />}
-              <span
-                style={{
-                  fontSize: 20,
-                  fontWeight: 700,
-                  color: '#F1F5F9',
-                }}
-              >
-                {feat.label}
-              </span>
-            </div>
-          ))}
+          {pipelineSteps.map((item, idx) => {
+            const isActive = idx === activeStepIdx;
+            const isDone = idx < activeStepIdx;
+            return (
+              <React.Fragment key={item.step}>
+                <div
+                  style={{
+                    position: 'relative',
+                    overflow: 'hidden',
+                    width: 285,
+                    padding: '18px 20px',
+                    borderRadius: 22,
+                    background: isActive
+                      ? `linear-gradient(145deg, ${item.color}2A 0%, rgba(15, 23, 42, 0.94) 100%)`
+                      : 'rgba(15, 23, 42, 0.84)',
+                    border: `2px solid ${
+                      isActive
+                        ? item.color
+                        : isDone
+                          ? `${item.color}77`
+                          : 'rgba(148, 163, 184, 0.25)'
+                    }`,
+                    boxShadow: isActive
+                      ? `0 16px 38px rgba(0, 0, 0, 0.55), 0 0 32px ${item.color}44`
+                      : '0 10px 24px rgba(0, 0, 0, 0.4)',
+                    transform: `translateY(${
+                      isActive ? -6 : Math.sin(frame * 0.08 + idx * 1.4) * 3
+                    }px) scale(${isActive ? 1.04 : 1})`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 16,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 56,
+                      height: 56,
+                      borderRadius: 16,
+                      backgroundColor: `${item.color}26`,
+                      border: `1.5px solid ${item.color}88`,
+                      boxShadow: `0 0 20px ${item.color}33`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {idx === 0 && <SparklesIcon size={28} color={item.color} />}
+                    {idx === 1 && <MicWaveIcon size={28} color={item.color} />}
+                    {idx === 2 && <CodeLayersIcon size={28} color={item.color} />}
+                    {idx === 3 && <CloudPlayIcon size={28} color={item.color} />}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <span
+                      style={{
+                        fontSize: 13,
+                        fontWeight: 800,
+                        letterSpacing: 1.4,
+                        color: item.color,
+                      }}
+                    >
+                      STEP {item.step}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 21,
+                        fontWeight: 800,
+                        color: '#F8FAFC',
+                      }}
+                    >
+                      {item.title}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 15,
+                        fontWeight: 600,
+                        color: '#94A3B8',
+                      }}
+                    >
+                      {item.desc}
+                    </span>
+                  </div>
+                </div>
+                {idx < pipelineSteps.length - 1 && (
+                  <div
+                    style={{
+                      width: 30,
+                      height: 3,
+                      borderRadius: 3,
+                      backgroundColor:
+                        idx < activeStepIdx
+                          ? item.color
+                          : 'rgba(148, 163, 184, 0.25)',
+                      boxShadow:
+                        idx < activeStepIdx ? `0 0 10px ${item.color}` : 'none',
+                    }}
+                  />
+                )}
+              </React.Fragment>
+            );
+          })}
         </div>
 
-        {/* Animated Intro Loader Bar */}
+        {/* Bottom Launch Indicator & Progress Bar */}
         <div
           style={{
-            marginTop: 48,
-            width: 420,
-            height: 6,
-            borderRadius: 999,
-            backgroundColor: 'rgba(148, 163, 184, 0.2)',
-            overflow: 'hidden',
+            marginTop: 34,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 14,
+            opacity: footerSpring,
           }}
         >
           <div
             style={{
-              width: `${barWidth}%`,
-              height: '100%',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 10,
+              padding: '8px 20px',
               borderRadius: 999,
-              background: 'linear-gradient(90deg, #38BDF8, #818CF8, #EC4899)',
+              backgroundColor: 'rgba(15, 23, 42, 0.78)',
+              border: '1px solid rgba(56, 189, 248, 0.4)',
+              color: '#E0F2FE',
+              fontSize: 17,
+              fontWeight: 700,
+              letterSpacing: 1,
             }}
-          />
+          >
+            <RocketLaunchIcon size={20} color="#38BDF8" />
+            <span>NO PC NEEDED • 100% ANDROID WORKFLOW</span>
+          </div>
+
+          <div
+            style={{
+              width: 520,
+              height: 6,
+              borderRadius: 999,
+              backgroundColor: 'rgba(148, 163, 184, 0.2)',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                width: `${barWidth}%`,
+                height: '100%',
+                borderRadius: 999,
+                background: 'linear-gradient(90deg, #38BDF8, #818CF8, #EC4899, #22C55E)',
+                boxShadow: '0 0 14px rgba(56, 189, 248, 0.65)',
+              }}
+            />
+          </div>
         </div>
       </AbsoluteFill>
     </AbsoluteFill>
@@ -1602,7 +1855,7 @@ const OutroView: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const enterOpacity = interpolate(frame, [0, 12], [0, 1], {
+  const enterOpacity = interpolate(frame, [0, 14], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -1620,19 +1873,40 @@ const OutroView: React.FC = () => {
   const badgeSpring = spring({
     frame,
     fps,
-    config: { damping: 15, stiffness: 125 },
+    config: { damping: 15, stiffness: 120 },
   });
   const headlineSpring = spring({
-    frame: Math.max(0, frame - 8),
+    frame: Math.max(0, frame - 10),
     fps,
-    config: { damping: 16, stiffness: 110 },
+    config: { damping: 16, stiffness: 105 },
   });
   const ctaSpring = spring({
-    frame: Math.max(0, frame - 20),
+    frame: Math.max(0, frame - 24),
     fps,
-    config: { damping: 14, stiffness: 115 },
+    config: { damping: 14, stiffness: 110 },
   });
-  const subButtonPulse = 1 + 0.035 * Math.sin(frame * 0.18);
+  const subButtonPulse = 1 + 0.04 * Math.sin(frame * 0.16);
+  const isSpeaking = frame < OUTRO_AUDIO_FRAMES;
+
+  // Sequentially highlight LIKE -> SUBSCRIBE -> SHARE across the ~19.5s outro voiceover
+  const activeCtaIdx = Math.min(
+    2,
+    Math.floor(
+      interpolate(frame, [55, OUTRO_AUDIO_FRAMES - 60], [0, 2.99], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      })
+    )
+  );
+  const outroProgress = interpolate(
+    frame,
+    [10, OUTRO_DURATION_IN_FRAMES - 14],
+    [0, 100],
+    {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    }
+  );
 
   const ctaItems = [
     {
@@ -1662,29 +1936,31 @@ const OutroView: React.FC = () => {
         fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
       }}
     >
+      <Audio src={staticFile('outro.mp3')} volume={1.0} />
+
       {/* Ambient Radial Orbs */}
+      <div
+        style={{
+          position: 'absolute',
+          width: 820,
+          height: 820,
+          borderRadius: '50%',
+          top: -240,
+          right: -140,
+          background:
+            'radial-gradient(circle, rgba(34,197,94,0.22) 0%, rgba(34,197,94,0) 70%)',
+        }}
+      />
       <div
         style={{
           position: 'absolute',
           width: 800,
           height: 800,
           borderRadius: '50%',
-          top: -240,
-          right: -140,
-          background:
-            'radial-gradient(circle, rgba(34,197,94,0.20) 0%, rgba(34,197,94,0) 70%)',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          width: 780,
-          height: 780,
-          borderRadius: '50%',
           bottom: -240,
           left: -140,
           background:
-            'radial-gradient(circle, rgba(236,72,153,0.20) 0%, rgba(236,72,153,0) 70%)',
+            'radial-gradient(circle, rgba(236,72,153,0.22) 0%, rgba(236,72,153,0) 70%)',
         }}
       />
 
@@ -1698,7 +1974,46 @@ const OutroView: React.FC = () => {
       />
 
       {/* Celebratory Floating Particles */}
-      <AmbientParticles frame={frame} accentColor="#22C55E" opacityScale={0.8} />
+      <AmbientParticles frame={frame} accentColor="#22C55E" opacityScale={0.85} />
+
+      {/* Top-Right Voiceover Audio Spectrum */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 34,
+          right: 72,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 12,
+          padding: '8px 18px',
+          borderRadius: 999,
+          backgroundColor: 'rgba(15, 23, 42, 0.84)',
+          border: '1.5px solid rgba(34, 197, 94, 0.45)',
+          zIndex: 30,
+          opacity: badgeSpring,
+        }}
+      >
+        <MicWaveIcon size={20} color="#22C55E" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, height: 24 }}>
+          {Array.from({ length: 14 }).map((_, barIdx) => {
+            const wave = isSpeaking
+              ? 0.3 + 0.7 * Math.abs(Math.sin(frame * 0.28 + barIdx * 0.85))
+              : 0.18;
+            return (
+              <div
+                key={barIdx}
+                style={{
+                  width: 4,
+                  height: `${Math.round(wave * 22)}px`,
+                  borderRadius: 4,
+                  backgroundColor: barIdx % 2 === 0 ? '#22C55E' : '#38BDF8',
+                  opacity: isSpeaking ? 0.95 : 0.35,
+                }}
+              />
+            );
+          })}
+        </div>
+      </div>
 
       <AbsoluteFill
         style={{
@@ -1713,17 +2028,17 @@ const OutroView: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             gap: 12,
-            padding: '10px 24px',
+            padding: '10px 26px',
             borderRadius: 999,
-            backgroundColor: 'rgba(20, 83, 45, 0.45)',
-            border: '1.5px solid rgba(34, 197, 94, 0.65)',
-            boxShadow: '0 0 28px rgba(34, 197, 94, 0.25)',
-            marginBottom: 30,
+            backgroundColor: 'rgba(20, 83, 45, 0.48)',
+            border: '1.5px solid rgba(34, 197, 94, 0.7)',
+            boxShadow: '0 0 28px rgba(34, 197, 94, 0.28)',
+            marginBottom: 28,
             opacity: badgeSpring,
             transform: `translateY(${interpolate(badgeSpring, [0, 1], [-22, 0])}px)`,
           }}
         >
-          <CheckBoltIcon size={20} color="#22C55E" />
+          <CheckBoltIcon size={22} color="#22C55E" />
           <span
             style={{
               fontSize: 20,
@@ -1774,116 +2089,152 @@ const OutroView: React.FC = () => {
             alignItems: 'center',
             justifyContent: 'center',
             gap: 28,
-            marginTop: 48,
+            marginTop: 46,
             opacity: ctaSpring,
             transform: `translateY(${interpolate(ctaSpring, [0, 1], [32, 0])}px)`,
           }}
         >
-          {ctaItems.map((item, idx) => (
-            <div
-              key={item.title}
-              style={{
-                position: 'relative',
-                overflow: 'hidden',
-                width: item.featured ? 320 : 260,
-                padding: item.featured ? '26px 28px' : '22px 24px',
-                borderRadius: 24,
-                backgroundColor: item.featured
-                  ? 'rgba(127, 29, 29, 0.42)'
-                  : 'rgba(15, 23, 42, 0.85)',
-                border: `2px solid ${item.accent}`,
-                boxShadow: item.featured
-                  ? `0 0 44px ${item.accent}55`
-                  : `0 12px 30px rgba(0, 0, 0, 0.5), 0 0 18px ${item.accent}22`,
-                textAlign: 'center',
-                transform: item.featured
-                  ? `scale(${subButtonPulse})`
-                  : `translateY(${Math.sin(frame * 0.08 + idx * 1.6) * 4}px)`,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-              }}
-            >
-              {item.featured && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: -20,
-                    bottom: -20,
-                    width: 90,
-                    left: `${interpolate(frame % 90, [0, 90], [-35, 135])}%`,
-                    background:
-                      'linear-gradient(90deg, transparent, rgba(255,255,255,0.14), transparent)',
-                    transform: 'skewX(-18deg)',
-                    pointerEvents: 'none',
-                  }}
-                />
-              )}
+          {ctaItems.map((item, idx) => {
+            const isHighlighted = idx === activeCtaIdx;
+            return (
               <div
+                key={item.title}
                 style={{
-                  width: 58,
-                  height: 58,
-                  borderRadius: 18,
-                  backgroundColor: `${item.accent}22`,
-                  border: `1.5px solid ${item.accent}66`,
+                  position: 'relative',
+                  overflow: 'hidden',
+                  width: item.featured ? 330 : 270,
+                  padding: item.featured ? '28px 28px' : '24px 24px',
+                  borderRadius: 24,
+                  backgroundColor: item.featured
+                    ? 'rgba(127, 29, 29, 0.46)'
+                    : isHighlighted
+                      ? `${item.accent}22`
+                      : 'rgba(15, 23, 42, 0.85)',
+                  border: `2px solid ${item.accent}`,
+                  boxShadow:
+                    item.featured || isHighlighted
+                      ? `0 0 46px ${item.accent}55`
+                      : `0 12px 30px rgba(0, 0, 0, 0.5), 0 0 18px ${item.accent}22`,
+                  textAlign: 'center',
+                  transform: item.featured
+                    ? `scale(${subButtonPulse})`
+                    : `translateY(${
+                        isHighlighted ? -8 : Math.sin(frame * 0.08 + idx * 1.6) * 4
+                      }px) scale(${isHighlighted ? 1.05 : 1})`,
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: 14,
                 }}
               >
-                {idx === 0 && <LikeThumbIcon size={32} color={item.accent} />}
-                {idx === 1 && (
-                  <SubscribeBellIcon
-                    size={34}
-                    color="#FFFFFF"
+                {(item.featured || isHighlighted) && (
+                  <div
                     style={{
-                      transform: `rotate(${Math.sin(frame * 0.25) * 10}deg)`,
+                      position: 'absolute',
+                      top: -20,
+                      bottom: -20,
+                      width: 90,
+                      left: `${interpolate(frame % 90, [0, 90], [-35, 135])}%`,
+                      background:
+                        'linear-gradient(90deg, transparent, rgba(255,255,255,0.14), transparent)',
+                      transform: 'skewX(-18deg)',
+                      pointerEvents: 'none',
                     }}
                   />
                 )}
-                {idx === 2 && <ShareNodesIcon size={32} color={item.accent} />}
+                <div
+                  style={{
+                    width: 62,
+                    height: 62,
+                    borderRadius: 18,
+                    backgroundColor: `${item.accent}24`,
+                    border: `1.5px solid ${item.accent}77`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: 14,
+                  }}
+                >
+                  {idx === 0 && <LikeThumbIcon size={34} color={item.accent} />}
+                  {idx === 1 && (
+                    <SubscribeBellIcon
+                      size={36}
+                      color="#FFFFFF"
+                      style={{
+                        transform: `rotate(${Math.sin(frame * 0.25) * 12}deg)`,
+                      }}
+                    />
+                  )}
+                  {idx === 2 && <ShareNodesIcon size={34} color={item.accent} />}
+                </div>
+                <div
+                  style={{
+                    fontSize: item.featured ? 30 : 26,
+                    fontWeight: 900,
+                    letterSpacing: 1.5,
+                    color: item.featured ? '#FFFFFF' : item.accent,
+                  }}
+                >
+                  {item.title}
+                </div>
+                <div
+                  style={{
+                    marginTop: 8,
+                    fontSize: 20,
+                    fontWeight: 600,
+                    color: '#E2E8F0',
+                  }}
+                >
+                  {item.subtitle}
+                </div>
               </div>
-              <div
-                style={{
-                  fontSize: item.featured ? 30 : 26,
-                  fontWeight: 900,
-                  letterSpacing: 1.5,
-                  color: item.featured ? '#FFFFFF' : item.accent,
-                }}
-              >
-                {item.title}
-              </div>
-              <div
-                style={{
-                  marginTop: 8,
-                  fontSize: 20,
-                  fontWeight: 600,
-                  color: '#E2E8F0',
-                }}
-              >
-                {item.subtitle}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        {/* Thanks Line */}
+        {/* Thanks Line + Outro Progress Bar */}
         <div
           style={{
-            marginTop: 42,
+            marginTop: 38,
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
-            gap: 12,
-            fontSize: 22,
-            fontWeight: 700,
-            letterSpacing: 1.4,
-            color: '#94A3B8',
+            gap: 14,
             opacity: ctaSpring,
           }}
         >
-          <AntigravityLogoIcon size={24} color="#38BDF8" secondaryColor="#22C55E" />
-          <span>THANKS FOR WATCHING • NH ANTIGRAVITY STUDIO</span>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              fontSize: 22,
+              fontWeight: 700,
+              letterSpacing: 1.4,
+              color: '#94A3B8',
+            }}
+          >
+            <AntigravityLogoIcon size={28} color="#38BDF8" secondaryColor="#22C55E" />
+            <span>THANKS FOR WATCHING • NH ANTIGRAVITY STUDIO</span>
+          </div>
+
+          <div
+            style={{
+              width: 440,
+              height: 5,
+              borderRadius: 999,
+              backgroundColor: 'rgba(148, 163, 184, 0.2)',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                width: `${outroProgress}%`,
+                height: '100%',
+                borderRadius: 999,
+                background: 'linear-gradient(90deg, #38BDF8, #EF4444, #22C55E)',
+              }}
+            />
+          </div>
         </div>
       </AbsoluteFill>
     </AbsoluteFill>
