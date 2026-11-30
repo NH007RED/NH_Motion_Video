@@ -1,6 +1,7 @@
 import React from 'react';
 import { Composition } from 'remotion';
-import { MainVideo, TOTAL_DURATION_FRAMES } from './MainVideo';
+import { MainVideo } from './MainVideo';
+import { TOTAL_DURATION_FRAMES } from './scenes/shared';
 
 export const RemotionRoot: React.FC = () => {
   return (

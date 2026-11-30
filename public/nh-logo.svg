@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#04070D" />
+    </linearGradient>
+    <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+    <linearGradient id="redGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F87171" />
+      <stop offset="100%" stop-color="#DC2626" />
+    </linearGradient>
+    <linearGradient id="yellowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+    <linearGradient id="greenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bgGrad)" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="4" />
+  <circle cx="128" cy="128" r="88" fill="none" stroke="#38BDF8" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="10 8" />
+  <!-- Left leg (Blue) -->
+  <path d="M128 46 L68 196 L96 196 L128 110 Z" fill="url(#blueGrad)" />
+  <!-- Right leg (Red) -->
+  <path d="M128 46 L188 196 L160 196 L128 110 Z" fill="url(#redGrad)" />
+  <!-- Crossbar left (Yellow) -->
+  <path d="M88 148 L128 148 L128 172 L79 172 Z" fill="url(#yellowGrad)" />
+  <!-- Crossbar right (Green) -->
+  <path d="M128 148 L168 148 L177 172 L128 172 Z" fill="url(#greenGrad)" />
+  <!-- Center Apex Glow -->
+  <circle cx="128" cy="54" r="10" fill="#38BDF8" />
+</svg>

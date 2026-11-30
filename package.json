@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "render": "remotion render src/index.ts MainVideo out/video.mp4 --codec=h264 --crf=20 --concurrency=2 --gl=swangle"
+    "render": "remotion render src/index.ts MainVideo out/video.mp4 --codec=h264 --crf=20 --concurrency=4 --gl=angle"
   },
   "dependencies": {
     "@remotion/cli": "4.0.220",
