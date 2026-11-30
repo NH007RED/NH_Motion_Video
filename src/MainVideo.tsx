@@ -458,21 +458,21 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
     config: { damping: 17, stiffness: 105 },
   });
 
-  // Ken Burns + Target Zoom timeline
+  // Ken Burns + Target Zoom timeline (applied to the entire Mobile Frame, keeping screenshot standard)
   const cursorStart = Math.round(durationInFrames * 0.24);
   const cursorArrive = Math.round(durationInFrames * 0.48);
   const clickFrame = cursorArrive + 8;
   const zoomStart = cursorStart + 10;
   const zoomHoldEnd = Math.round(durationInFrames * 0.88);
 
-  // Base Ken Burns 1.0 -> 1.06
-  const kenBurnsScale = interpolate(frame, [0, durationInFrames], [1.0, 1.06], {
+  // Subtle breathing scale 1.0 -> 1.03 on the phone frame
+  const kenBurnsScale = interpolate(frame, [0, durationInFrames], [1.0, 1.03], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
-  // Target zoom factor (keep wide boxes comfortable)
-  const maxTargetZoom = marker.boxW > 0.7 ? 1.2 : marker.boxW > 0.45 ? 1.32 : 1.44;
+  // Target zoom factor for the whole mobile frame
+  const maxTargetZoom = marker.boxW > 0.7 ? 1.18 : marker.boxW > 0.45 ? 1.25 : 1.32;
   const zoomInProgress = interpolate(
     frame,
     [zoomStart, cursorArrive + 22],
@@ -496,18 +496,16 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
   const zoomWeight = zoomInProgress * (1 - zoomOutProgress);
   const activeScale = kenBurnsScale + (maxTargetZoom - 1) * zoomWeight;
 
-  // Clamped pan toward (marker.centerX, marker.centerY) so edges never expose gaps
-  const maxPanX = ((activeScale - 1) * PHONE_W) / 2;
-  const maxPanY = ((activeScale - 1) * PHONE_H) / 2;
+  // Pan the whole mobile frame so the target area stays centered in the left stage without overlapping right text
   const targetPanX = clamp(
-    (0.5 - marker.centerX) * PHONE_W * activeScale,
-    -maxPanX,
-    maxPanX
+    (0.5 - marker.centerX) * PHONE_W * 0.22,
+    -55,
+    25
   );
   const targetPanY = clamp(
-    (0.5 - marker.centerY) * PHONE_H * activeScale,
-    -maxPanY,
-    maxPanY
+    (0.5 - marker.centerY) * PHONE_H * 0.58,
+    -220,
+    220
   );
   const panX = targetPanX * zoomWeight;
   const panY = targetPanY * zoomWeight;
@@ -601,6 +599,27 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
       })
     : 0;
 
+  // Side-screen continuous & staggered text animations
+  const titleWords = React.useMemo(() => scene.title.split(' '), [scene.title]);
+  const descWords = React.useMemo(
+    () => scene.highlightLabel.split(' '),
+    [scene.highlightLabel]
+  );
+  const cardFloatY = Math.sin(frame * 0.045) * 5;
+  const clickSyncPop =
+    frame >= clickFrame
+      ? spring({
+          frame: frame - clickFrame,
+          fps,
+          config: { damping: 10, stiffness: 240 },
+        })
+      : 0;
+  const beatProgress = interpolate(frame, [0, durationInFrames], [0, 100], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const activeBeatIdx = frame >= clickFrame + 16 ? 2 : frame >= cursorStart ? 1 : 0;
+
   return (
     <AbsoluteFill
       style={{
@@ -653,7 +672,7 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
           gap: 72,
         }}
       >
-        {/* LEFT STAGE: 3D Realistic Mobile Frame with Pixel-Locked Marker */}
+        {/* LEFT STAGE: 3D Realistic Mobile Frame Zooms Together, Screenshot Stays Standard */}
         <div
           style={{
             width: PHONE_W + 44,
@@ -661,18 +680,18 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
             justifyContent: 'center',
             alignItems: 'center',
             perspective: 1400,
-            transform: `translateY(${phoneTranslateY}px) scale(${phoneScale})`,
+            zIndex: 20,
+            transform: `translate(${panX}px, ${panY + phoneTranslateY}px) scale(${phoneScale * activeScale})`,
+            transformOrigin: 'center center',
           }}
         >
           <RealisticPhoneFrame accentColor={scene.accentColor} tiltDeg={tiltDeg}>
-            {/* Zoomable Screenshot + Pixel-Locked Overlays */}
+            {/* Standard 1:1 Screenshot + Pixel-Locked Overlays */}
             <div
               style={{
                 width: PHONE_W,
                 height: PHONE_H,
                 position: 'relative',
-                transform: `translate(${panX}px, ${panY}px) scale(${activeScale})`,
-                transformOrigin: 'center center',
               }}
             >
               <Img
@@ -757,25 +776,26 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
           </RealisticPhoneFrame>
         </div>
 
-        {/* RIGHT STAGE: Title, 3D Glass Card & Kinetic Subtitles */}
+        {/* RIGHT STAGE: Animated Side-Screen Text & 3D Glass Card */}
         <div
           style={{
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
-            gap: 28,
-            maxWidth: 1120,
+            gap: 26,
+            maxWidth: 1100,
+            paddingBottom: 38,
           }}
         >
-          {/* Step Pill */}
+          {/* Animated Step Pill */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: 14,
               opacity: titleSpring,
-              transform: `translateY(${interpolate(titleSpring, [0, 1], [22, 0])}px)`,
+              transform: `translateX(${interpolate(titleSpring, [0, 1], [-32, 0])}px)`,
             }}
           >
             <div
@@ -788,9 +808,10 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
                 background: `${scene.accentColor}22`,
                 border: `1.5px solid ${scene.accentColor}88`,
                 color: scene.accentColor,
-                fontSize: 22,
+                fontSize: 21,
                 fontWeight: 800,
                 letterSpacing: 1.6,
+                boxShadow: `0 0 24px ${scene.accentColor}26`,
               }}
             >
               <span
@@ -800,13 +821,14 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
                   borderRadius: '50%',
                   backgroundColor: scene.accentColor,
                   boxShadow: `0 0 12px ${scene.accentColor}`,
+                  transform: `scale(${1 + Math.sin(frame * 0.18) * 0.28})`,
                 }}
               />
               {scene.stepLabel}
             </div>
             <span
               style={{
-                fontSize: 22,
+                fontSize: 21,
                 fontWeight: 700,
                 color: '#94A3B8',
                 letterSpacing: 1,
@@ -816,40 +838,76 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
             </span>
           </div>
 
-          {/* Main Scene Title */}
+          {/* Word-by-Word Kinetic Animated Title */}
           <h1
             style={{
               margin: 0,
               fontSize: 54,
               fontWeight: 900,
-              lineHeight: 1.12,
+              lineHeight: 1.14,
               letterSpacing: -0.8,
               color: '#F8FAFC',
               textShadow: '0 8px 28px rgba(0, 0, 0, 0.55)',
-              opacity: titleSpring,
-              transform: `translateY(${interpolate(titleSpring, [0, 1], [28, 0])}px)`,
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '6px 15px',
             }}
           >
-            {scene.title}
+            {titleWords.map((word, wIdx) => {
+              const wordSpring = spring({
+                frame: Math.max(0, frame - (5 + wIdx * 3)),
+                fps,
+                config: { damping: 14, stiffness: 150 },
+              });
+              const isAccentWord = wIdx >= titleWords.length - 2;
+              return (
+                <span
+                  key={`${scene.id}-title-${wIdx}`}
+                  style={{
+                    display: 'inline-block',
+                    opacity: wordSpring,
+                    transform: `translateY(${interpolate(wordSpring, [0, 1], [24, 0])}px) scale(${interpolate(wordSpring, [0, 1], [0.92, 1])})`,
+                    color: isAccentWord ? scene.accentColor : '#F8FAFC',
+                  }}
+                >
+                  {word}
+                </span>
+              );
+            })}
           </h1>
 
-          {/* 3D Glass Feature Card */}
+          {/* Floating 3D Glass Feature Card with Animated Text & Progress Sweep */}
           <div
             style={{
+              position: 'relative',
+              overflow: 'hidden',
               padding: '28px 34px',
               borderRadius: 28,
               background:
-                'linear-gradient(135deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.84) 100%)',
+                'linear-gradient(135deg, rgba(30, 41, 59, 0.76) 0%, rgba(15, 23, 42, 0.88) 100%)',
               border: '1px solid rgba(255, 255, 255, 0.16)',
               boxShadow:
                 '0 24px 54px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
               opacity: cardSpring,
-              transform: `translateY(${interpolate(cardSpring, [0, 1], [34, 0])}px)`,
+              transform: `translateY(${interpolate(cardSpring, [0, 1], [34, 0]) + cardFloatY}px)`,
               display: 'flex',
               flexDirection: 'column',
               gap: 20,
             }}
           >
+            {/* Animated Top Accent Sweep Line */}
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                height: 3,
+                width: `${beatProgress}%`,
+                background: `linear-gradient(90deg, ${scene.accentColor}, #FFFFFF)`,
+                boxShadow: `0 0 14px ${scene.accentColor}`,
+              }}
+            />
+
             <div
               style={{
                 display: 'flex',
@@ -857,6 +915,7 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
                 alignItems: 'center',
               }}
             >
+              {/* Click-Synced Target Badge */}
               <div
                 style={{
                   display: 'inline-flex',
@@ -864,11 +923,19 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
                   gap: 10,
                   padding: '6px 14px',
                   borderRadius: 10,
-                  backgroundColor: 'rgba(255, 45, 85, 0.16)',
-                  border: '1px solid rgba(255, 45, 85, 0.5)',
+                  backgroundColor:
+                    frame >= clickFrame
+                      ? 'rgba(255, 45, 85, 0.28)'
+                      : 'rgba(255, 45, 85, 0.14)',
+                  border: `1px solid rgba(255, 45, 85, ${frame >= clickFrame ? 0.85 : 0.48})`,
                   color: '#FDA4AF',
                   fontSize: 18,
                   fontWeight: 700,
+                  transform: `scale(${1 + Math.sin(clickSyncPop * Math.PI) * 0.08})`,
+                  boxShadow:
+                    frame >= clickFrame
+                      ? '0 0 20px rgba(255, 45, 85, 0.35)'
+                      : 'none',
                 }}
               >
                 <span
@@ -877,6 +944,7 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
                     height: 8,
                     borderRadius: '50%',
                     backgroundColor: '#FF2D55',
+                    transform: `scale(${1 + Math.sin(frame * 0.22) * 0.25})`,
                   }}
                 />
                 TARGET: {scene.targetLabel}
@@ -914,66 +982,153 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
               </div>
             </div>
 
+            {/* Word-by-Word Animated Description */}
             <p
               style={{
                 margin: 0,
                 fontSize: 28,
-                lineHeight: 1.42,
+                lineHeight: 1.44,
                 color: '#E2E8F0',
                 fontWeight: 500,
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '4px 9px',
               }}
             >
-              {scene.highlightLabel}
+              {descWords.map((word, dIdx) => {
+                const descSpring = spring({
+                  frame: Math.max(0, frame - (16 + dIdx * 2)),
+                  fps,
+                  config: { damping: 16, stiffness: 160 },
+                });
+                return (
+                  <span
+                    key={`${scene.id}-desc-${dIdx}`}
+                    style={{
+                      display: 'inline-block',
+                      opacity: descSpring,
+                      transform: `translateY(${interpolate(descSpring, [0, 1], [12, 0])}px)`,
+                    }}
+                  >
+                    {word}
+                  </span>
+                );
+              })}
             </p>
           </div>
 
-          {/* Kinetic Subtitles Stage */}
+          {/* Animated Action Beat Strip */}
           <div
             style={{
-              minHeight: 130,
               display: 'flex',
               alignItems: 'center',
-              marginTop: 8,
+              gap: 14,
+              opacity: cardSpring,
+              transform: `translateY(${interpolate(cardSpring, [0, 1], [18, 0])}px)`,
             }}
           >
-            {activeCaption && (
-              <div
-                style={{
-                  display: 'inline-flex',
-                  flexWrap: 'wrap',
-                  gap: '10px 14px',
-                  padding: '18px 28px',
-                  borderRadius: 20,
-                  backgroundColor: 'rgba(2, 6, 23, 0.82)',
-                  border: '1px solid rgba(255, 255, 255, 0.14)',
-                  boxShadow: '0 16px 38px rgba(0, 0, 0, 0.6)',
-                  transform: `scale(${interpolate(captionPop, [0, 1], [0.92, 1])})`,
-                  opacity: captionPop,
-                }}
-              >
-                {captionWords.map((word, wIdx) => {
-                  const isEmphasized = wIdx === captionWords.length - 1;
-                  return (
+            {['01 • LOCATE', '02 • TAP TARGET', '03 • SYNCED'].map(
+              (beatLabel, bIdx) => {
+                const isDoneOrActive = bIdx <= activeBeatIdx;
+                const isCurrent = bIdx === activeBeatIdx;
+                return (
+                  <div
+                    key={beatLabel}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      padding: '8px 16px',
+                      borderRadius: 999,
+                      fontSize: 15,
+                      fontWeight: 700,
+                      letterSpacing: 0.9,
+                      backgroundColor: isCurrent
+                        ? `${scene.accentColor}26`
+                        : 'rgba(15, 23, 42, 0.72)',
+                      border: `1px solid ${
+                        isCurrent
+                          ? scene.accentColor
+                          : isDoneOrActive
+                            ? 'rgba(255, 255, 255, 0.25)'
+                            : 'rgba(255, 255, 255, 0.1)'
+                      }`,
+                      color: isDoneOrActive ? '#F8FAFC' : '#64748B',
+                      transform: `scale(${isCurrent ? 1.04 : 1})`,
+                      boxShadow: isCurrent
+                        ? `0 0 18px ${scene.accentColor}30`
+                        : 'none',
+                    }}
+                  >
                     <span
-                      key={`${activeCaption.startFrame}-${wIdx}`}
                       style={{
-                        fontSize: 40,
-                        fontWeight: 900,
-                        lineHeight: 1.15,
-                        color: isEmphasized ? '#FACC15' : '#FFFFFF',
-                        textShadow:
-                          '0 3px 0 #000000, 0 6px 16px rgba(0, 0, 0, 0.85)',
+                        width: 7,
+                        height: 7,
+                        borderRadius: '50%',
+                        backgroundColor: isDoneOrActive
+                          ? scene.accentColor
+                          : '#475569',
                       }}
-                    >
-                      {word}
-                    </span>
-                  );
-                })}
-              </div>
+                    />
+                    {beatLabel}
+                  </div>
+                );
+              }
             )}
           </div>
         </div>
       </AbsoluteFill>
+
+      {/* Compact Smaller Kinetic Subtitles at Bottom */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 52,
+          left: 64,
+          right: 64,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          zIndex: 45,
+          pointerEvents: 'none',
+        }}
+      >
+        {activeCaption && (
+          <div
+            style={{
+              display: 'inline-flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: '5px 8px',
+              padding: '9px 20px',
+              borderRadius: 14,
+              backgroundColor: 'rgba(2, 6, 23, 0.86)',
+              border: '1px solid rgba(255, 255, 255, 0.16)',
+              boxShadow: '0 10px 26px rgba(0, 0, 0, 0.65)',
+              transform: `scale(${interpolate(captionPop, [0, 1], [0.92, 1])})`,
+              opacity: captionPop,
+            }}
+          >
+            {captionWords.map((word, wIdx) => {
+              const isEmphasized = wIdx === captionWords.length - 1;
+              return (
+                <span
+                  key={`${activeCaption.startFrame}-${wIdx}`}
+                  style={{
+                    fontSize: 24,
+                    fontWeight: 800,
+                    lineHeight: 1.2,
+                    color: isEmphasized ? '#FACC15' : '#FFFFFF',
+                    textShadow: '0 2px 4px rgba(0, 0, 0, 0.9)',
+                  }}
+                >
+                  {word}
+                </span>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </AbsoluteFill>
   );
 };
