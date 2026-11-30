@@ -2,6 +2,7 @@ import React, { CSSProperties } from 'react';
 import {
   AbsoluteFill,
   Audio,
+  Img,
   Sequence,
   Series,
   interpolate,
@@ -11,11 +12,35 @@ import {
   useVideoConfig,
 } from 'remotion';
 
+// Exact frame durations probed via ffprobe at 30fps + 8 frames breathing pause
+export const SCENE_DURATIONS = {
+  scene1: 571, // public/scene_2.mp3 = 18.755875s -> 563 + 8
+  scene2: 526, // public/scene_3.mp3 = 17.240813s -> 518 + 8
+  scene3: 478, // public/scene_4.mp3 = 15.647313s -> 470 + 8
+  scene4: 396, // public/scene_5.mp3 = 12.930563s -> 388 + 8
+  scene5: 739, // public/scene_6.mp3 = 24.346063s -> 731 + 8
+  scene6: 379, // public/scene_7.mp3 = 12.355875s -> 371 + 8
+  scene7: 813, // public/scene_8.mp3 = 26.827750s -> 805 + 8
+  scene8: 903, // public/scene_9.mp3 = 29.805688s -> 895 + 8
+} as const;
+
+export const TOTAL_DURATION_FRAMES =
+  SCENE_DURATIONS.scene1 +
+  SCENE_DURATIONS.scene2 +
+  SCENE_DURATIONS.scene3 +
+  SCENE_DURATIONS.scene4 +
+  SCENE_DURATIONS.scene5 +
+  SCENE_DURATIONS.scene6 +
+  SCENE_DURATIONS.scene7 +
+  SCENE_DURATIONS.scene8; // 4805 frames
+
 const COLORS = {
-  bgDeep: '#050811',
-  bgMid: '#0B1221',
-  surface: 'rgba(15, 23, 42, 0.78)',
-  surfaceBorder: 'rgba(255, 255, 255, 0.12)',
+  bgDeep: '#040710',
+  bgMid: '#0A1120',
+  surface: 'rgba(13, 21, 38, 0.84)',
+  surfaceLight: 'rgba(22, 33, 58, 0.78)',
+  border: 'rgba(255, 255, 255, 0.12)',
+  borderBright: 'rgba(34, 211, 238, 0.45)',
   textPrimary: '#F8FAFC',
   textSecondary: '#94A3B8',
   blue: '#4285F4',
@@ -25,7 +50,7 @@ const COLORS = {
   emerald: '#10B981',
   yellow: '#FBBC05',
   red: '#EA4335',
-  chatgpt: '#10A37F',
+  gold: '#FACC15',
 } as const;
 
 const FONT_SANS =
@@ -38,6 +63,28 @@ const CLAMP = {
   extrapolateRight: 'clamp',
 } as const;
 
+// Inline 4-color NH Antigravity Arch SVG data URI (zero external URLs)
+const NH_ARCH_SVG_DATA_URI =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <defs>
+        <linearGradient id="g1" x1="0%" y1="100%" x2="50%" y2="0%">
+          <stop offset="0%" stop-color="#34A853"/>
+          <stop offset="100%" stop-color="#4285F4"/>
+        </linearGradient>
+        <linearGradient id="g2" x1="50%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#EA4335"/>
+          <stop offset="100%" stop-color="#FBBC05"/>
+        </linearGradient>
+      </defs>
+      <rect x="6" y="6" width="108" height="108" rx="26" fill="#0B1221" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
+      <path d="M28 92 L58 24 L68 46 L46 92 Z" fill="url(#g1)"/>
+      <path d="M60 24 L92 92 L74 92 L55 50 Z" fill="url(#g2)"/>
+      <path d="M44 68 L76 68 L70 80 L38 80 Z" fill="#22D3EE"/>
+    </svg>`
+  );
+
 interface SubtitleCue {
   start: number;
   end: number;
@@ -45,7 +92,7 @@ interface SubtitleCue {
   highlight?: string;
 }
 
-const useSceneFade = (fadeFrames = 12): number => {
+const useSceneFade = (fadeFrames = 10): number => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const fadeIn = interpolate(frame, [0, fadeFrames], [0, 1], CLAMP);
@@ -58,91 +105,57 @@ const useSceneFade = (fadeFrames = 12): number => {
   return Math.min(fadeIn, fadeOut);
 };
 
-interface GlassCardProps {
-  children: React.ReactNode;
-  style?: CSSProperties;
-  accentColor?: string;
-  tiltSeed?: number;
-}
-
-const GlassCard: React.FC<GlassCardProps> = ({
-  children,
-  style,
-  accentColor = COLORS.blue,
-  tiltSeed = 0,
+// Studio dark background with perspective grid, ambient orbs, light sweep & particles
+const StudioBackdrop: React.FC<{ accent?: string }> = ({
+  accent = COLORS.cyan,
 }) => {
   const frame = useCurrentFrame();
-  const tiltX = Math.sin((frame + tiltSeed * 25) / 55) * 1.4;
-  const tiltY = Math.cos((frame + tiltSeed * 19) / 65) * 1.8;
-  const baseTransform = style?.transform ? `${style.transform} ` : '';
+  const sweepX = interpolate(frame % 240, [0, 240], [-500, 2300]);
+  const orbFloatY = Math.sin(frame * 0.03) * 24;
+  const orbFloatX = Math.cos(frame * 0.022) * 32;
 
-  return (
-    <div
-      style={{
-        background:
-          'linear-gradient(145deg, rgba(20, 30, 52, 0.86) 0%, rgba(9, 14, 26, 0.92) 100%)',
-        border: `1px solid ${accentColor}44`,
-        borderRadius: 24,
-        boxShadow: `0 24px 64px rgba(0, 0, 0, 0.55), 0 0 38px ${accentColor}1E`,
-        backdropFilter: 'blur(16px)',
-        ...style,
-        transform: `${baseTransform}perspective(1200px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`,
-      }}
-    >
-      {children}
-    </div>
-  );
-};
-
-const PARTICLES = Array.from({ length: 24 }, (_, idx) => ({
-  id: idx,
-  x: ((idx * 173) % 1840) + 40,
-  y: ((idx * 257) % 980) + 40,
-  size: (idx % 3) * 2 + 3,
-  speed: 0.4 + (idx % 5) * 0.18,
-  phase: idx * 1.3,
-  color:
-    idx % 3 === 0
-      ? COLORS.blue
-      : idx % 3 === 1
-        ? COLORS.cyan
-        : COLORS.chatgpt,
-}));
-
-const AnimatedBackground: React.FC = () => {
-  const frame = useCurrentFrame();
-  const orb1X = Math.sin(frame / 90) * 80;
-  const orb1Y = Math.cos(frame / 110) * 50;
-  const orb2X = Math.cos(frame / 100) * 90;
-  const orb2Y = Math.sin(frame / 85) * 60;
+  const particles = Array.from({ length: 18 }, (_, i) => {
+    const baseX = (i * 137) % 1920;
+    const baseY = (i * 97) % 1080;
+    const y = (baseY - frame * (0.45 + (i % 4) * 0.18) + 1080) % 1080;
+    const x = baseX + Math.sin(frame * 0.02 + i) * 18;
+    const size = 2 + (i % 4);
+    const alpha = 0.16 + (i % 5) * 0.06;
+    return { x, y, size, alpha, i };
+  });
 
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(circle at 50% 45%, ${COLORS.bgMid} 0%, ${COLORS.bgDeep} 100%)`,
+        background: `radial-gradient(circle at 50% 35%, #111C38 0%, ${COLORS.bgMid} 48%, ${COLORS.bgDeep} 100%)`,
         overflow: 'hidden',
       }}
     >
-      {/* Subtle grid overlay */}
+      {/* Subtle perspective grid */}
       <div
         style={{
           position: 'absolute',
           inset: 0,
-          backgroundImage:
-            'linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)',
-          backgroundSize: '64px 64px',
+          backgroundImage: `linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)`,
+          backgroundSize: '72px 72px',
+          maskImage:
+            'radial-gradient(ellipse at 50% 45%, black 35%, transparent 80%)',
+          WebkitMaskImage:
+            'radial-gradient(ellipse at 50% 45%, black 35%, transparent 80%)',
         }}
       />
-      {/* Glowing orbs */}
+
+      {/* Glowing ambient orbs */}
       <div
         style={{
           position: 'absolute',
           width: 720,
           height: 720,
           borderRadius: '50%',
-          background: `radial-gradient(circle, ${COLORS.blue}26 0%, transparent 70%)`,
-          top: -160 + orb1Y,
-          left: -120 + orb1X,
+          left: -140 + orbFloatX,
+          top: -160 + orbFloatY,
+          background: `radial-gradient(circle, ${accent}22 0%, transparent 68%)`,
+          filter: 'blur(40px)',
         }}
       />
       <div
@@ -151,220 +164,221 @@ const AnimatedBackground: React.FC = () => {
           width: 680,
           height: 680,
           borderRadius: '50%',
-          background: `radial-gradient(circle, ${COLORS.chatgpt}22 0%, transparent 70%)`,
-          bottom: -180 + orb2Y,
-          right: -120 + orb2X,
+          right: -120 - orbFloatX,
+          bottom: -180 - orbFloatY,
+          background: `radial-gradient(circle, ${COLORS.purple}24 0%, transparent 68%)`,
+          filter: 'blur(44px)',
         }}
       />
+
+      {/* Diagonal studio light sweep */}
+      <div
+        style={{
+          position: 'absolute',
+          top: -200,
+          left: sweepX,
+          width: 280,
+          height: 1500,
+          transform: 'rotate(22deg)',
+          background:
+            'linear-gradient(90deg, transparent, rgba(255,255,255,0.045), transparent)',
+          pointerEvents: 'none',
+        }}
+      />
+
       {/* Floating particles */}
-      {PARTICLES.map((p) => {
-        const py = (p.y - frame * p.speed + 1080) % 1080;
-        const px = p.x + Math.sin(frame / 45 + p.phase) * 18;
-        const opacity = 0.2 + 0.25 * Math.sin(frame / 30 + p.phase);
-        return (
-          <div
-            key={p.id}
-            style={{
-              position: 'absolute',
-              left: px,
-              top: py,
-              width: p.size,
-              height: p.size,
-              borderRadius: '50%',
-              backgroundColor: p.color,
-              opacity,
-              boxShadow: `0 0 10px ${p.color}`,
-            }}
-          />
-        );
-      })}
+      {particles.map((p) => (
+        <div
+          key={p.i}
+          style={{
+            position: 'absolute',
+            left: p.x,
+            top: p.y,
+            width: p.size,
+            height: p.size,
+            borderRadius: '50%',
+            backgroundColor: p.i % 2 === 0 ? accent : '#FFFFFF',
+            opacity: p.alpha,
+            boxShadow: `0 0 ${p.size * 3}px ${accent}`,
+          }}
+        />
+      ))}
     </AbsoluteFill>
   );
 };
 
-interface AntigravityLogoProps {
-  size?: number;
-}
-
-const AntigravityLogo: React.FC<AntigravityLogoProps> = ({ size = 64 }) => {
+// Top-left Scene Badge + Top-right Brand Pill + Bottom-right Powered by NH Developer
+const StudioChrome: React.FC<{
+  sceneNum: number;
+  sceneLabel: string;
+  accent?: string;
+}> = ({ sceneNum, sceneLabel, accent = COLORS.cyan }) => {
   const frame = useCurrentFrame();
-  const floatY = Math.sin(frame / 22) * 4;
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 64 64"
-      fill="none"
-      style={{ transform: `translateY(${floatY}px)` }}
-    >
-      <defs>
-        <linearGradient id="agGrad" x1="8" y1="56" x2="56" y2="8" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={COLORS.blue} />
-          <stop offset="50%" stopColor={COLORS.cyan} />
-          <stop offset="100%" stopColor={COLORS.purple} />
-        </linearGradient>
-      </defs>
-      <rect x="4" y="4" width="56" height="56" rx="16" fill="#0F172A" stroke="url(#agGrad)" strokeWidth="2.5" />
-      <path d="M32 14L48 46H38.5L32 32.5L25.5 46H16L32 14Z" fill="url(#agGrad)" />
-      <circle cx="32" cy="43" r="4" fill={COLORS.yellow} />
-    </svg>
-  );
-};
-
-interface ChatGPTLogoProps {
-  size?: number;
-}
-
-const ChatGPTLogo: React.FC<ChatGPTLogoProps> = ({ size = 64 }) => {
-  const frame = useCurrentFrame();
-  const rot = (frame * 0.4) % 360;
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
-      <rect x="4" y="4" width="56" height="56" rx="16" fill="#0D2621" stroke={COLORS.chatgpt} strokeWidth="2.5" />
-      <g transform={`translate(32, 32) rotate(${rot})`}>
-        <circle cx="0" cy="0" r="14" stroke={COLORS.chatgpt} strokeWidth="3" strokeDasharray="10 6" />
-        <circle cx="0" cy="0" r="6" fill={COLORS.chatgpt} />
-      </g>
-    </svg>
-  );
-};
-
-interface ClickCursorProps {
-  x: number;
-  y: number;
-  clickFrame: number;
-  label?: string;
-}
-
-const ClickCursor: React.FC<ClickCursorProps> = ({ x, y, clickFrame, label }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-
-  const enter = spring({
-    frame: Math.max(0, frame - (clickFrame - 22)),
-    fps,
-    config: { damping: 16, stiffness: 120 },
-  });
-
-  const isClicked = frame >= clickFrame;
-  const rippleProgress = isClicked
-    ? interpolate(frame, [clickFrame, clickFrame + 24], [0, 1], CLAMP)
-    : 0;
-  const pressScale = isClicked
-    ? interpolate(frame, [clickFrame, clickFrame + 5, clickFrame + 12], [1, 0.84, 1], CLAMP)
-    : 1;
-
-  const cursorX = interpolate(enter, [0, 1], [x + 90, x], CLAMP);
-  const cursorY = interpolate(enter, [0, 1], [y + 70, y], CLAMP);
-  const opacity = interpolate(enter, [0, 0.2], [0, 1], CLAMP);
+  const { durationInFrames } = useVideoConfig();
+  const progressPct = interpolate(frame, [0, durationInFrames], [0, 100], CLAMP);
 
   return (
-    <div
-      style={{
-        position: 'absolute',
-        left: cursorX,
-        top: cursorY,
-        opacity,
-        pointerEvents: 'none',
-        zIndex: 40,
-      }}
-    >
-      {/* Click pulse ring */}
-      {isClicked && rippleProgress < 1 && (
-        <div
-          style={{
-            position: 'absolute',
-            left: -24,
-            top: -24,
-            width: 48,
-            height: 48,
-            borderRadius: '50%',
-            border: `3px solid ${COLORS.yellow}`,
-            transform: `scale(${0.4 + rippleProgress * 1.9})`,
-            opacity: 1 - rippleProgress,
-          }}
-        />
-      )}
-      {/* Pointer SVG */}
-      <svg
-        width="32"
-        height="32"
-        viewBox="0 0 24 24"
-        fill="none"
+    <AbsoluteFill style={{ pointerEvents: 'none' }}>
+      {/* Top bar */}
+      <div
         style={{
-          transform: `scale(${pressScale})`,
-          filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.65))',
+          position: 'absolute',
+          top: 34,
+          left: 56,
+          right: 56,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
         }}
       >
-        <path
-          d="M5 3L19 12L12 14L9 21L5 3Z"
-          fill={COLORS.yellow}
-          stroke="#090D16"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-      </svg>
-      {label && (
         <div
           style={{
-            marginTop: 4,
-            marginLeft: 18,
-            padding: '5px 12px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: '10px 20px',
             borderRadius: 999,
-            backgroundColor: COLORS.yellow,
-            color: '#090D16',
-            fontFamily: FONT_SANS,
-            fontWeight: 800,
-            fontSize: 14,
-            whiteSpace: 'nowrap',
-            boxShadow: '0 6px 18px rgba(0,0,0,0.4)',
+            backgroundColor: 'rgba(10, 17, 32, 0.78)',
+            border: `1px solid ${COLORS.border}`,
+            backdropFilter: 'blur(12px)',
           }}
         >
-          {label}
+          <span
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: '50%',
+              backgroundColor: accent,
+              boxShadow: `0 0 12px ${accent}`,
+            }}
+          />
+          <span
+            style={{
+              fontFamily: FONT_MONO,
+              fontSize: 18,
+              fontWeight: 700,
+              color: accent,
+              letterSpacing: 1.2,
+            }}
+          >
+            SCENE 0{sceneNum}
+          </span>
+          <span
+            style={{
+              fontFamily: FONT_SANS,
+              fontSize: 18,
+              fontWeight: 600,
+              color: COLORS.textPrimary,
+            }}
+          >
+            {sceneLabel}
+          </span>
         </div>
-      )}
-    </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: '8px 18px',
+            borderRadius: 999,
+            backgroundColor: 'rgba(10, 17, 32, 0.78)',
+            border: `1px solid ${COLORS.border}`,
+          }}
+        >
+          <Img
+            src={NH_ARCH_SVG_DATA_URI}
+            style={{ width: 28, height: 28, borderRadius: 6 }}
+          />
+          <span
+            style={{
+              fontFamily: FONT_SANS,
+              fontSize: 17,
+              fontWeight: 700,
+              color: COLORS.textPrimary,
+              letterSpacing: 0.4,
+            }}
+          >
+            NH Antigravity Linux OS
+          </span>
+        </div>
+      </div>
+
+      {/* Subtle footer credit */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 24,
+          right: 56,
+          fontFamily: FONT_SANS,
+          fontSize: 16,
+          fontWeight: 600,
+          color: 'rgba(248, 250, 252, 0.55)',
+          letterSpacing: 0.6,
+        }}
+      >
+        Powered by <span style={{ color: COLORS.cyan }}>NH Developer</span>
+      </div>
+
+      {/* Bottom scene progress line */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: 4,
+          backgroundColor: 'rgba(255,255,255,0.06)',
+        }}
+      >
+        <div
+          style={{
+            width: `${progressPct}%`,
+            height: '100%',
+            background: `linear-gradient(90deg, ${COLORS.blue}, ${accent})`,
+          }}
+        />
+      </div>
+    </AbsoluteFill>
   );
 };
 
-interface KineticSubtitlesProps {
-  cues: SubtitleCue[];
-}
-
-const KineticSubtitles: React.FC<KineticSubtitlesProps> = ({ cues }) => {
+// Kinetic Captions & Subtitles Pro
+const KineticSubtitles: React.FC<{ cues: SubtitleCue[] }> = ({ cues }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const active = cues.find((c) => frame >= c.start && frame < c.end);
-  if (!active) return null;
+  const active = cues.find((c) => frame >= c.start && frame <= c.end);
+  if (!active) {
+    return null;
+  }
 
   const localFrame = frame - active.start;
   const pop = spring({
     frame: localFrame,
     fps,
-    config: { damping: 18, stiffness: 180 },
+    config: { damping: 14, stiffness: 220, mass: 0.6 },
   });
-  const fadeOut = interpolate(
+  const opacity = interpolate(
     frame,
-    [active.end - 8, active.end],
-    [1, 0],
+    [active.start, active.start + 4, active.end - 4, active.end],
+    [0, 1, 1, 0],
     CLAMP
   );
 
   const renderText = () => {
-    if (!active.highlight || !active.text.includes(active.highlight)) {
-      return active.text;
+    if (!active.highlight) {
+      return <span>{active.text}</span>;
     }
-    const idx = active.text.indexOf(active.highlight);
-    const before = active.text.slice(0, idx);
-    const after = active.text.slice(idx + active.highlight.length);
+    const parts = active.text.split(active.highlight);
+    if (parts.length < 2) {
+      return <span>{active.text}</span>;
+    }
     return (
       <>
-        {before}
-        <span style={{ color: COLORS.yellow, fontWeight: 800 }}>
-          {active.highlight}
-        </span>
-        {after}
+        <span>{parts[0]}</span>
+        <span style={{ color: COLORS.gold }}>{active.highlight}</span>
+        <span>{parts.slice(1).join(active.highlight)}</span>
       </>
     );
   };
@@ -374,1766 +388,2037 @@ const KineticSubtitles: React.FC<KineticSubtitlesProps> = ({ cues }) => {
       style={{
         position: 'absolute',
         bottom: 64,
-        left: '50%',
-        transform: `translate(-50%, ${interpolate(pop, [0, 1], [16, 0])}px) scale(${interpolate(pop, [0, 1], [0.95, 1])})`,
-        opacity: Math.min(pop, fadeOut),
-        maxWidth: 1380,
-        padding: '16px 34px',
-        borderRadius: 18,
-        backgroundColor: 'rgba(5, 8, 17, 0.88)',
-        border: '1px solid rgba(255, 255, 255, 0.16)',
-        boxShadow: '0 14px 36px rgba(0, 0, 0, 0.65)',
-        textAlign: 'center',
-        zIndex: 50,
+        left: 0,
+        right: 0,
+        display: 'flex',
+        justifyContent: 'center',
+        pointerEvents: 'none',
+        opacity,
+        transform: `translateY(${interpolate(pop, [0, 1], [14, 0])}px) scale(${interpolate(
+          pop,
+          [0, 1],
+          [0.94, 1]
+        )})`,
       }}
     >
-      <span
+      <div
         style={{
+          maxWidth: 1320,
+          padding: '14px 32px',
+          borderRadius: 18,
+          backgroundColor: 'rgba(5, 8, 17, 0.88)',
+          border: '1.5px solid rgba(255, 255, 255, 0.16)',
+          boxShadow: '0 16px 40px rgba(0, 0, 0, 0.65)',
           fontFamily: FONT_SANS,
-          fontSize: 30,
-          fontWeight: 700,
-          lineHeight: 1.35,
-          color: COLORS.textPrimary,
-          textShadow: '0 2px 6px rgba(0,0,0,0.8)',
+          fontSize: 34,
+          fontWeight: 800,
+          color: '#FFFFFF',
+          textAlign: 'center',
+          letterSpacing: 0.3,
+          textShadow: '0 2px 10px rgba(0, 0, 0, 0.9)',
         }}
       >
         {renderText()}
-      </span>
+      </div>
     </div>
   );
 };
 
-interface SceneHeaderProps {
-  partLabel: string;
-  title: string;
-  accent?: string;
-}
+// Reusable 3D Glass Card
+const GlassCard: React.FC<{
+  children: React.ReactNode;
+  style?: CSSProperties;
+}> = ({ children, style }) => (
+  <div
+    style={{
+      backgroundColor: COLORS.surface,
+      border: `1px solid ${COLORS.border}`,
+      borderRadius: 24,
+      boxShadow:
+        '0 30px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+      backdropFilter: 'blur(16px)',
+      ...style,
+    }}
+  >
+    {children}
+  </div>
+);
 
-const SceneHeader: React.FC<SceneHeaderProps> = ({
-  partLabel,
-  title,
-  accent = COLORS.cyan,
-}) => {
+// Animated Tap Ripple Indicator
+const TapRipple: React.FC<{
+  x: number;
+  y: number;
+  startFrame: number;
+  color?: string;
+}> = ({ x, y, startFrame, color = COLORS.cyan }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const enter = spring({ frame, fps, config: { damping: 16, stiffness: 130 } });
-
+  if (frame < startFrame || frame > startFrame + 32) {
+    return null;
+  }
+  const p = interpolate(frame, [startFrame, startFrame + 30], [0, 1], CLAMP);
+  const scale = interpolate(p, [0, 1], [0.3, 2.2]);
+  const opacity = interpolate(p, [0, 0.2, 1], [0, 0.95, 0]);
   return (
     <div
       style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'flex-start',
-        gap: 10,
-        transform: `translateY(${interpolate(enter, [0, 1], [-24, 0])}px)`,
-        opacity: enter,
+        position: 'absolute',
+        left: x - 34,
+        top: y - 34,
+        width: 68,
+        height: 68,
+        borderRadius: '50%',
+        border: `4px solid ${color}`,
+        backgroundColor: `${color}33`,
+        transform: `scale(${scale})`,
+        opacity,
+        pointerEvents: 'none',
+        zIndex: 40,
       }}
-    >
-      <div
-        style={{
-          padding: '6px 16px',
-          borderRadius: 999,
-          backgroundColor: `${accent}22`,
-          border: `1px solid ${accent}66`,
-          color: accent,
-          fontFamily: FONT_MONO,
-          fontSize: 18,
-          fontWeight: 700,
-          letterSpacing: 1.2,
-          textTransform: 'uppercase',
-        }}
-      >
-        {partLabel}
-      </div>
-      <h2
-        style={{
-          margin: 0,
-          fontFamily: FONT_SANS,
-          fontSize: 52,
-          fontWeight: 800,
-          color: COLORS.textPrimary,
-          letterSpacing: -0.8,
-        }}
-      >
-        {title}
-      </h2>
-    </div>
+    />
   );
 };
 
-/* ============================================================================
- * SCENE 1: OPENING & TITLE CARD (210 frames / 7.0s)
- * ========================================================================== */
-const Scene1Opening: React.FC = () => {
+// ============================================================================
+// SCENE 1 (scene_2.mp3, 571 frames) — Hook & App Launch
+// ============================================================================
+const Scene1HookAppLaunch: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const opacity = useSceneFade(12);
+  const fade = useSceneFade(10);
 
-  const logoScale = spring({ frame, fps, config: { damping: 14, stiffness: 110 } });
-  const titleIn = spring({
-    frame: Math.max(0, frame - 12),
+  const phoneEnter = spring({
+    frame,
     fps,
-    config: { damping: 16, stiffness: 110 },
+    config: { damping: 14, stiffness: 110 },
   });
-  const cardIn = spring({
-    frame: Math.max(0, frame - 28),
+  const titleEnter = spring({
+    frame: frame - 14,
     fps,
-    config: { damping: 16, stiffness: 100 },
+    config: { damping: 15, stiffness: 120 },
   });
+
+  // Phase 1 (0..180): Home screen -> tap icon at frame 115
+  // Phase 2 (155..340): Boot Splash with orbital rings
+  // Phase 3 (340..571): Linux Desktop opens
+  const bootProgress = interpolate(frame, [155, 330], [0, 100], CLAMP);
+  const isBooting = frame >= 145 && frame < 345;
+  const isDesktopOpen = frame >= 345;
+
+  const orbitRot = frame * 2.2;
+  const phoneRotateY = interpolate(frame, [0, 571], [-12, -4], CLAMP);
 
   const cues: SubtitleCue[] = [
-    {
-      start: 0,
-      end: 70,
-      text: 'Hello dosto! Aaj hum Google Antigravity install karna seekhenge,',
-      highlight: 'Google Antigravity',
-    },
-    {
-      start: 70,
-      end: 140,
-      text: 'first-time setup karenge, aur ChatGPT ke saath coding workflow banayenge.',
-      highlight: 'ChatGPT',
-    },
-    {
-      start: 140,
-      end: 210,
-      text: 'Video end tak dekhiye — har step par exact click point dikhaunga!',
-      highlight: 'exact click point',
-    },
+    { start: 8, end: 95, text: 'Namaste dosto! Sirf apne Android phone se...', highlight: 'Android phone' },
+    { start: 96, end: 215, text: 'bina kisi laptop ya heavy PC ke...', highlight: 'bina kisi laptop' },
+    { start: 216, end: 365, text: 'NH Antigravity Linux OS mein studio-level', highlight: 'NH Antigravity Linux OS' },
+    { start: 366, end: 475, text: 'Full HD Motion Graphics video kaise banayein...', highlight: 'Full HD Motion Graphics' },
+    { start: 476, end: 562, text: 'App open karne se lekar final MP4 play tak!', highlight: 'final MP4' },
   ];
 
   return (
-    <AbsoluteFill style={{ opacity, padding: '80px 120px' }}>
+    <AbsoluteFill style={{ opacity: fade }}>
+      <Audio src={staticFile('scene_2.mp3')} volume={1.0} />
+      <Sequence from={115} durationInFrames={15}>
+        <Audio src={staticFile('sfx_pop.wav')} volume={0.28} />
+      </Sequence>
+      <Sequence from={345} durationInFrames={20}>
+        <Audio src={staticFile('sfx_whoosh.wav')} volume={0.22} />
+      </Sequence>
+
+      <StudioBackdrop accent={COLORS.cyan} />
+
+      {/* Left: Kinetic Hero Title & Orbital Badge */}
       <div
         style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 32,
-          paddingBottom: 70,
+          position: 'absolute',
+          left: 110,
+          top: 230,
+          width: 780,
+          opacity: titleEnter,
+          transform: `translateY(${interpolate(titleEnter, [0, 1], [36, 0])}px)`,
         }}
       >
-        {/* Dual Brand Logos */}
         <div
           style={{
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
-            gap: 28,
-            transform: `scale(${logoScale})`,
+            gap: 10,
+            padding: '8px 18px',
+            borderRadius: 999,
+            backgroundColor: 'rgba(34, 211, 238, 0.14)',
+            border: '1px solid rgba(34, 211, 238, 0.45)',
+            fontFamily: FONT_MONO,
+            fontSize: 18,
+            fontWeight: 700,
+            color: COLORS.cyan,
+            marginBottom: 24,
           }}
         >
-          <AntigravityLogo size={96} />
-          <div
-            style={{
-              fontFamily: FONT_MONO,
-              fontSize: 40,
-              fontWeight: 800,
-              color: COLORS.yellow,
-            }}
-          >
-            +
-          </div>
-          <ChatGPTLogo size={96} />
+          NO LAPTOP • NO HEAVY PC • ANDROID ONLY
         </div>
 
-        {/* Kinetic Title */}
+        <h1
+          style={{
+            margin: 0,
+            fontFamily: FONT_SANS,
+            fontSize: 76,
+            fontWeight: 900,
+            lineHeight: 1.04,
+            letterSpacing: -1.5,
+            color: COLORS.textPrimary,
+          }}
+        >
+          NH ANTIGRAVITY
+          <br />
+          <span
+            style={{
+              background: `linear-gradient(90deg, ${COLORS.blue}, ${COLORS.cyan}, ${COLORS.emerald})`,
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}
+          >
+            LINUX OS
+          </span>
+        </h1>
+
+        <p
+          style={{
+            marginTop: 24,
+            fontFamily: FONT_SANS,
+            fontSize: 28,
+            lineHeight: 1.45,
+            color: COLORS.textSecondary,
+          }}
+        >
+          Studio-level <strong style={{ color: '#fff' }}>1080p Motion Graphics</strong> &{' '}
+          <strong style={{ color: COLORS.gold }}>Remotion Cloud Render</strong> directly from your smartphone.
+        </p>
+
+        {/* Orbital 4-color Arch Emblem */}
         <div
           style={{
-            textAlign: 'center',
-            transform: `translateY(${interpolate(titleIn, [0, 1], [28, 0])}px)`,
-            opacity: titleIn,
-          }}
-        >
-          <div
-            style={{
-              display: 'inline-block',
-              padding: '8px 20px',
-              borderRadius: 999,
-              backgroundColor: 'rgba(66, 133, 244, 0.16)',
-              border: `1px solid ${COLORS.blue}66`,
-              color: COLORS.cyan,
-              fontFamily: FONT_MONO,
-              fontSize: 20,
-              fontWeight: 700,
-              marginBottom: 18,
-            }}
-          >
-            COMPLETE BEGINNER TUTORIAL • SCREENSHOT & CLICK-POINT GUIDE
-          </div>
-          <h1
-            style={{
-              margin: 0,
-              fontFamily: FONT_SANS,
-              fontSize: 72,
-              fontWeight: 900,
-              lineHeight: 1.1,
-              color: COLORS.textPrimary,
-              letterSpacing: -1.5,
-            }}
-          >
-            Google Antigravity + ChatGPT
-          </h1>
-          <div
-            style={{
-              marginTop: 12,
-              fontFamily: FONT_SANS,
-              fontSize: 38,
-              fontWeight: 700,
-              color: COLORS.yellow,
-            }}
-          >
-            Complete Installation &amp; Copy-Paste Workflow
-          </div>
-        </div>
-
-        {/* Important Desktop OS Note Card */}
-        <GlassCard
-          accentColor={COLORS.cyan}
-          style={{
-            padding: '22px 36px',
-            maxWidth: 1120,
-            transform: `translateY(${interpolate(cardIn, [0, 1], [30, 0])}px)`,
-            opacity: cardIn,
+            marginTop: 42,
             display: 'flex',
             alignItems: 'center',
-            gap: 20,
+            gap: 24,
           }}
         >
-          <div
-            style={{
-              padding: '8px 14px',
-              borderRadius: 12,
-              backgroundColor: `${COLORS.yellow}22`,
-              color: COLORS.yellow,
-              fontFamily: FONT_MONO,
-              fontWeight: 800,
-              fontSize: 18,
-            }}
-          >
-            NOTE
+          <div style={{ position: 'relative', width: 96, height: 96 }}>
+            <div
+              style={{
+                position: 'absolute',
+                inset: -8,
+                borderRadius: '50%',
+                border: `2px dashed ${COLORS.cyan}88`,
+                transform: `rotate(${orbitRot}deg)`,
+              }}
+            />
+            <Img
+              src={NH_ARCH_SVG_DATA_URI}
+              style={{ width: 96, height: 96, borderRadius: 22 }}
+            />
           </div>
-          <div
-            style={{
-              fontFamily: FONT_SANS,
-              fontSize: 23,
-              color: COLORS.textSecondary,
-              lineHeight: 1.4,
-            }}
-          >
-            Requires a supported <strong style={{ color: COLORS.textPrimary }}>Desktop OS</strong> (Windows, macOS, or Linux) — not an Android phone app. Uses a clean <strong style={{ color: COLORS.textPrimary }}>copy-paste workflow</strong> between ChatGPT and Antigravity.
+          <div>
+            <div
+              style={{
+                fontFamily: FONT_SANS,
+                fontSize: 22,
+                fontWeight: 800,
+                color: '#fff',
+              }}
+            >
+              App Launch → Desktop → MP4
+            </div>
+            <div
+              style={{
+                fontFamily: FONT_MONO,
+                fontSize: 17,
+                color: COLORS.emerald,
+                marginTop: 4,
+              }}
+            >
+              ● 1080p @ 30fps • ElevenLabs + FFmpeg Ready
+            </div>
           </div>
-        </GlassCard>
+        </div>
       </div>
+
+      {/* Right: 3D Android Phone Mockup */}
+      <div
+        style={{
+          position: 'absolute',
+          right: 130,
+          top: 140,
+          width: 740,
+          height: 760,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          transform: `perspective(1400px) rotateY(${phoneRotateY}deg) scale(${interpolate(
+            phoneEnter,
+            [0, 1],
+            [0.85, 1]
+          )})`,
+          opacity: phoneEnter,
+        }}
+      >
+        <div
+          style={{
+            position: 'relative',
+            width: isDesktopOpen ? 700 : 370,
+            height: isDesktopOpen ? 460 : 730,
+            borderRadius: 36,
+            backgroundColor: '#070B16',
+            border: '4px solid rgba(255,255,255,0.2)',
+            boxShadow: `0 40px 100px rgba(0,0,0,0.8), 0 0 50px ${COLORS.cyan}22`,
+            overflow: 'hidden',
+            transition: 'none',
+          }}
+        >
+          {!isBooting && !isDesktopOpen && (
+            /* Android Home Screen */
+            <div
+              style={{
+                width: '100%',
+                height: '100%',
+                background:
+                  'linear-gradient(160deg, #0F172A 0%, #1E1B4B 55%, #090D1A 100%)',
+                padding: 28,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  fontFamily: FONT_MONO,
+                  fontSize: 15,
+                  color: '#CBD5E1',
+                }}
+              >
+                <span>06:42</span>
+                <span>5G • 98%</span>
+              </div>
+
+              {/* App Grid */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(3, 1fr)',
+                  gap: 24,
+                  marginTop: 60,
+                }}
+              >
+                {['Gallery', 'Files', 'Browser', 'Notes', 'NH Antigravity', 'Music'].map(
+                  (app) => {
+                    const isNH = app === 'NH Antigravity';
+                    return (
+                      <div
+                        key={app}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 10,
+                        }}
+                      >
+                        {isNH ? (
+                          <div
+                            style={{
+                              width: 78,
+                              height: 78,
+                              borderRadius: 20,
+                              boxShadow: `0 0 28px ${COLORS.cyan}88`,
+                              border: `2px solid ${COLORS.cyan}`,
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <Img
+                              src={NH_ARCH_SVG_DATA_URI}
+                              style={{ width: '100%', height: '100%' }}
+                            />
+                          </div>
+                        ) : (
+                          <div
+                            style={{
+                              width: 74,
+                              height: 74,
+                              borderRadius: 20,
+                              backgroundColor: 'rgba(255,255,255,0.08)',
+                              border: '1px solid rgba(255,255,255,0.12)',
+                            }}
+                          />
+                        )}
+                        <span
+                          style={{
+                            fontFamily: FONT_SANS,
+                            fontSize: 13,
+                            fontWeight: isNH ? 800 : 500,
+                            color: isNH ? COLORS.cyan : '#94A3B8',
+                            textAlign: 'center',
+                          }}
+                        >
+                          {app}
+                        </span>
+                      </div>
+                    );
+                  }
+                )}
+              </div>
+
+              <div
+                style={{
+                  height: 6,
+                  width: 120,
+                  borderRadius: 99,
+                  backgroundColor: 'rgba(255,255,255,0.3)',
+                  alignSelf: 'center',
+                }}
+              />
+              <TapRipple x={185} y={400} startFrame={115} color={COLORS.cyan} />
+            </div>
+          )}
+
+          {isBooting && (
+            /* Boot Splash */
+            <div
+              style={{
+                width: '100%',
+                height: '100%',
+                backgroundColor: '#040710',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 28,
+              }}
+            >
+              <div style={{ position: 'relative', width: 130, height: 130 }}>
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: -14,
+                    borderRadius: '50%',
+                    border: `3px solid transparent`,
+                    borderTopColor: COLORS.cyan,
+                    borderRightColor: COLORS.blue,
+                    transform: `rotate(${orbitRot * 2}deg)`,
+                  }}
+                />
+                <Img
+                  src={NH_ARCH_SVG_DATA_URI}
+                  style={{ width: 130, height: 130, borderRadius: 28 }}
+                />
+              </div>
+              <div
+                style={{
+                  fontFamily: FONT_SANS,
+                  fontSize: 22,
+                  fontWeight: 800,
+                  color: '#fff',
+                  letterSpacing: 1.5,
+                }}
+              >
+                BOOTING LINUX OS...
+              </div>
+              <div
+                style={{
+                  width: 240,
+                  height: 8,
+                  borderRadius: 99,
+                  backgroundColor: 'rgba(255,255,255,0.1)',
+                  overflow: 'hidden',
+                }}
+              >
+                <div
+                  style={{
+                    width: `${bootProgress}%`,
+                    height: '100%',
+                    background: `linear-gradient(90deg, ${COLORS.blue}, ${COLORS.cyan}, ${COLORS.green})`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {isDesktopOpen && (
+            /* Mini Desktop Open Preview */
+            <div
+              style={{
+                width: '100%',
+                height: '100%',
+                background:
+                  'linear-gradient(145deg, #091224 0%, #0F172A 60%, #050811 100%)',
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <div
+                style={{
+                  height: 38,
+                  backgroundColor: 'rgba(2, 6, 23, 0.9)',
+                  borderBottom: `1px solid ${COLORS.border}`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '0 18px',
+                  fontFamily: FONT_MONO,
+                  fontSize: 13,
+                  color: COLORS.cyan,
+                }}
+              >
+                <span>NH Linux Desktop • Ready</span>
+                <span style={{ color: COLORS.emerald }}>RAM 3.8/8 GB • >_ Term • ⌨ KB</span>
+              </div>
+              <div
+                style={{
+                  flex: 1,
+                  padding: 24,
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: 18,
+                }}
+              >
+                <div
+                  style={{
+                    borderRadius: 16,
+                    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                    border: `1px solid ${COLORS.borderBright}`,
+                    padding: 18,
+                  }}
+                >
+                  <div style={{ fontFamily: FONT_MONO, fontSize: 14, color: COLORS.cyan }}>
+                    AI Chat Studio
+                  </div>
+                  <div style={{ fontFamily: FONT_SANS, fontSize: 18, color: '#fff', marginTop: 10, fontWeight: 700 }}>
+                    Ready for Script or Code
+                  </div>
+                </div>
+                <div
+                  style={{
+                    borderRadius: 16,
+                    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                    border: `1px solid ${COLORS.border}`,
+                    padding: 18,
+                  }}
+                >
+                  <div style={{ fontFamily: FONT_MONO, fontSize: 14, color: COLORS.emerald }}>
+                    &gt;_ Terminal
+                  </div>
+                  <div style={{ fontFamily: FONT_MONO, fontSize: 13, color: COLORS.textSecondary, marginTop: 10 }}>
+                    $ ffmpeg -version
+                    <br />
+                    ffmpeg 8.1.3 OK
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <StudioChrome sceneNum={1} sceneLabel="Hook & App Launch" accent={COLORS.cyan} />
       <KineticSubtitles cues={cues} />
     </AbsoluteFill>
   );
 };
 
-/* ============================================================================
- * SCENE 2: PART 1 — DOWNLOAD ANTIGRAVITY (Steps 1–3, 420 frames / 14.0s)
- * ========================================================================== */
-const Scene2Download: React.FC = () => {
+// ============================================================================
+// SCENE 2 (scene_3.mp3, 526 frames) — Linux Desktop Workspace Tour
+// ============================================================================
+const Scene2DesktopTour: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const opacity = useSceneFade(12);
+  const fade = useSceneFade(10);
 
-  const urlText = 'https://antigravity.google/download';
-  const typedLen = Math.floor(interpolate(frame, [18, 95], [0, urlText.length], CLAMP));
-  const showStep2 = frame >= 130;
-  const showStep3 = frame >= 280;
+  const deskSpring = spring({
+    frame,
+    fps,
+    config: { damping: 14, stiffness: 105 },
+  });
 
-  const dlProgress = interpolate(frame, [295, 385], [0, 100], CLAMP);
-
-  const osCards = [
-    { name: 'Windows', arch: 'x64 (Intel/AMD) • ARM64', badge: '.exe', active: true },
-    { name: 'macOS', arch: 'Apple Silicon • Intel', badge: '.dmg', active: false },
-    { name: 'Linux', arch: 'x64 • ARM64 Package', badge: '.deb / .tar', active: false },
-  ];
+  const badge1 = spring({ frame: frame - 120, fps, config: { damping: 12, stiffness: 180 } });
+  const badge2 = spring({ frame: frame - 220, fps, config: { damping: 12, stiffness: 180 } });
+  const badge3 = spring({ frame: frame - 320, fps, config: { damping: 12, stiffness: 180 } });
 
   const cues: SubtitleCue[] = [
-    {
-      start: 0,
-      end: 130,
-      text: 'Step 1: Browser open karke official URL antigravity.google/download type karein.',
-      highlight: 'antigravity.google/download',
-    },
-    {
-      start: 130,
-      end: 280,
-      text: 'Step 2: Apne OS aur processor architecture (x64 / ARM64 / Apple Silicon) choose karein.',
-      highlight: 'OS aur processor architecture',
-    },
-    {
-      start: 280,
-      end: 420,
-      text: 'Step 3: Download complete hone dein aur file source verify karke installer open karein.',
-      highlight: 'file source verify',
-    },
+    { start: 8, end: 115, text: 'Apne phone par NH Antigravity app open kijiye.', highlight: 'NH Antigravity' },
+    { start: 116, end: 235, text: 'Pura Linux laptop jaisa desktop layout milta hai...', highlight: 'Linux laptop' },
+    { start: 236, end: 365, text: 'Floating windows, live RAM-ROM monitor,', highlight: 'Floating windows' },
+    { start: 366, end: 515, text: 'Built-in Linux terminal aur 1-tap FFmpeg ready!', highlight: '1-tap FFmpeg' },
   ];
 
   return (
-    <AbsoluteFill style={{ opacity, padding: '68px 110px' }}>
-      <SceneHeader
-        partLabel="Part 1 • Steps 1–3"
-        title="Download Google Antigravity"
-        accent={COLORS.blue}
-      />
+    <AbsoluteFill style={{ opacity: fade }}>
+      <Audio src={staticFile('scene_3.mp3')} volume={1.0} />
+      <Sequence from={120} durationInFrames={15}>
+        <Audio src={staticFile('sfx_pop.wav')} volume={0.25} />
+      </Sequence>
+      <Sequence from={220} durationInFrames={15}>
+        <Audio src={staticFile('sfx_pop.wav')} volume={0.25} />
+      </Sequence>
+      <Sequence from={320} durationInFrames={15}>
+        <Audio src={staticFile('sfx_pop.wav')} volume={0.25} />
+      </Sequence>
 
-      {/* Browser Mockup */}
+      <StudioBackdrop accent={COLORS.blue} />
+
+      {/* Main 3D Desktop Window */}
       <GlassCard
-        accentColor={COLORS.blue}
         style={{
-          marginTop: 28,
-          padding: 0,
+          position: 'absolute',
+          left: 140,
+          right: 140,
+          top: 120,
+          height: 690,
           overflow: 'hidden',
-          position: 'relative',
-          height: 670,
+          transform: `perspective(1500px) rotateX(${interpolate(
+            deskSpring,
+            [0, 1],
+            [8, 1.5]
+          )}deg) scale(${interpolate(deskSpring, [0, 1], [0.92, 1])})`,
+          opacity: deskSpring,
         }}
       >
-        {/* Browser Chrome */}
+        {/* Slim Linux Top Bar */}
+        <div
+          style={{
+            height: 54,
+            backgroundColor: 'rgba(4, 7, 16, 0.92)',
+            borderBottom: `1px solid ${COLORS.border}`,
+            padding: '0 28px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <Img src={NH_ARCH_SVG_DATA_URI} style={{ width: 28, height: 28, borderRadius: 6 }} />
+            <span style={{ fontFamily: FONT_SANS, fontSize: 18, fontWeight: 700, color: '#fff' }}>
+              NH Desktop Workspace
+            </span>
+          </div>
+
+          {/* Live RAM/ROM + Term + KB */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div
+              style={{
+                padding: '6px 14px',
+                borderRadius: 10,
+                backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                border: '1px solid rgba(16, 185, 129, 0.45)',
+                fontFamily: FONT_MONO,
+                fontSize: 15,
+                fontWeight: 700,
+                color: COLORS.emerald,
+              }}
+            >
+              RAM 4.2/8 GB • ROM 64%
+            </div>
+            <div
+              style={{
+                padding: '6px 14px',
+                borderRadius: 10,
+                backgroundColor: 'rgba(34, 211, 238, 0.16)',
+                border: '1px solid rgba(34, 211, 238, 0.45)',
+                fontFamily: FONT_MONO,
+                fontSize: 15,
+                fontWeight: 700,
+                color: COLORS.cyan,
+              }}
+            >
+              &gt;_ Term
+            </div>
+            <div
+              style={{
+                padding: '6px 14px',
+                borderRadius: 10,
+                backgroundColor: 'rgba(168, 85, 247, 0.18)',
+                border: '1px solid rgba(168, 85, 247, 0.45)',
+                fontFamily: FONT_MONO,
+                fontSize: 15,
+                fontWeight: 700,
+                color: '#E9D5FF',
+              }}
+            >
+              ⌨ KB
+            </div>
+          </div>
+        </div>
+
+        {/* Floating Windows Grid */}
+        <div
+          style={{
+            position: 'relative',
+            height: 'calc(100% - 54px)',
+            padding: 36,
+            display: 'grid',
+            gridTemplateColumns: '1.1fr 0.9fr',
+            gap: 28,
+          }}
+        >
+          {/* Left Floating Window: Terminal */}
+          <div
+            style={{
+              backgroundColor: 'rgba(5, 9, 20, 0.92)',
+              borderRadius: 20,
+              border: `1px solid ${COLORS.borderBright}`,
+              padding: 24,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 14,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ width: 12, height: 12, borderRadius: '50%', backgroundColor: COLORS.red }} />
+              <span style={{ width: 12, height: 12, borderRadius: '50%', backgroundColor: COLORS.yellow }} />
+              <span style={{ width: 12, height: 12, borderRadius: '50%', backgroundColor: COLORS.green }} />
+              <span style={{ fontFamily: FONT_MONO, fontSize: 16, color: COLORS.textSecondary, marginLeft: 8 }}>
+                bash — /storage/NH_Motion_Video
+              </span>
+            </div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 19, lineHeight: 1.7, color: '#E2E8F0' }}>
+              <span style={{ color: COLORS.emerald }}>u0_a318@nh-linux</span>:~$ ffmpeg -version
+              <br />
+              <span style={{ color: COLORS.cyan }}>ffmpeg version 8.1.3-nh-static</span>
+              <br />
+              <span style={{ color: COLORS.textSecondary }}>libavcodec 61.19.100 • libx264 • aac</span>
+              <br />
+              <span style={{ color: COLORS.emerald }}>u0_a318@nh-linux</span>:~$ ls skills/
+              <br />
+              <span style={{ color: COLORS.gold }}>✓ 10 Pro Video Skills Loaded</span>
+            </div>
+          </div>
+
+          {/* Right Floating Window: Workspace Explorer */}
+          <div
+            style={{
+              backgroundColor: 'rgba(15, 23, 42, 0.88)',
+              borderRadius: 20,
+              border: `1px solid ${COLORS.border}`,
+              padding: 24,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 16,
+            }}
+          >
+            <div style={{ fontFamily: FONT_SANS, fontSize: 22, fontWeight: 800, color: '#fff' }}>
+              Active Video Studio Modules
+            </div>
+            {[
+              { name: 'Remotion 4.0.220 Engine', tag: 'READY', color: COLORS.cyan },
+              { name: 'FFmpeg 8.1.3 + FFprobe', tag: 'LOCAL', color: COLORS.emerald },
+              { name: 'GitHub Actions Cloud Render', tag: 'FREE', color: COLORS.purple },
+              { name: 'ElevenLabs MP3 Sync', tag: 'ACTIVE', color: COLORS.gold },
+            ].map((item) => (
+              <div
+                key={item.name}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '14px 18px',
+                  borderRadius: 14,
+                  backgroundColor: 'rgba(255,255,255,0.04)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                }}
+              >
+                <span style={{ fontFamily: FONT_SANS, fontSize: 18, fontWeight: 600, color: '#fff' }}>
+                  {item.name}
+                </span>
+                <span
+                  style={{
+                    fontFamily: FONT_MONO,
+                    fontSize: 14,
+                    fontWeight: 700,
+                    color: item.color,
+                    padding: '4px 12px',
+                    borderRadius: 99,
+                    backgroundColor: `${item.color}20`,
+                  }}
+                >
+                  {item.tag}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </GlassCard>
+
+      {/* 3 Glassmorphism Callout Badges Popping In */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 180,
+          right: 180,
+          bottom: 165,
+          display: 'flex',
+          justifyContent: 'space-between',
+          gap: 24,
+        }}
+      >
+        {[
+          { label: 'Linux Floating Windows', sub: 'Multi-window Desktop', anim: badge1, color: COLORS.blue },
+          { label: 'FFmpeg 8.1.3', sub: 'Built-in Local Probe & Cut', anim: badge2, color: COLORS.emerald },
+          { label: '10 Video Skills', sub: 'Pro Editing Rules Active', anim: badge3, color: COLORS.gold },
+        ].map((b) => (
+          <div
+            key={b.label}
+            style={{
+              flex: 1,
+              padding: '18px 24px',
+              borderRadius: 20,
+              backgroundColor: 'rgba(9, 15, 30, 0.92)',
+              border: `1.5px solid ${b.color}88`,
+              boxShadow: `0 16px 40px rgba(0,0,0,0.6), 0 0 24px ${b.color}22`,
+              opacity: b.anim,
+              transform: `translateY(${interpolate(b.anim, [0, 1], [24, 0])}px) scale(${interpolate(
+                b.anim,
+                [0, 1],
+                [0.88, 1]
+              )})`,
+            }}
+          >
+            <div style={{ fontFamily: FONT_SANS, fontSize: 22, fontWeight: 800, color: b.color }}>
+              {b.label}
+            </div>
+            <div style={{ fontFamily: FONT_SANS, fontSize: 16, color: COLORS.textSecondary, marginTop: 4 }}>
+              {b.sub}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <StudioChrome sceneNum={2} sceneLabel="Linux Desktop Workspace" accent={COLORS.blue} />
+      <KineticSubtitles cues={cues} />
+    </AbsoluteFill>
+  );
+};
+
+// ============================================================================
+// SCENE 3 (scene_4.mp3, 478 frames) — Paste Script -> VIDEO / CODE Popup
+// ============================================================================
+const Scene3ScriptPopup: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const fade = useSceneFade(10);
+
+  const chatEnter = spring({ frame, fps, config: { damping: 14, stiffness: 120 } });
+  const modalPop = spring({ frame: frame - 190, fps, config: { damping: 13, stiffness: 170 } });
+  const pulse = 0.5 + 0.5 * Math.sin(frame * 0.25);
+
+  const cues: SubtitleCue[] = [
+    { start: 8, end: 115, text: 'Ab video banana bilkul aasan hai!', highlight: 'bilkul aasan' },
+    { start: 116, end: 235, text: 'ChatGPT ya Gemini ki koi bhi script paste kijiye...', highlight: 'ChatGPT ya Gemini' },
+    { start: 236, end: 355, text: 'Send dabate hi smart popup aayega: CODE ya VIDEO', highlight: 'CODE ya VIDEO' },
+    { start: 356, end: 468, text: 'Yahan bas 🎬 VIDEO par tap kijiye!', highlight: '🎬 VIDEO' },
+  ];
+
+  return (
+    <AbsoluteFill style={{ opacity: fade }}>
+      <Audio src={staticFile('scene_4.mp3')} volume={1.0} />
+      <Sequence from={165} durationInFrames={15}>
+        <Audio src={staticFile('sfx_pop.wav')} volume={0.26} />
+      </Sequence>
+      <Sequence from={375} durationInFrames={15}>
+        <Audio src={staticFile('sfx_pop.wav')} volume={0.3} />
+      </Sequence>
+
+      <StudioBackdrop accent={COLORS.cyan} />
+
+      {/* AI Chat Window */}
+      <GlassCard
+        style={{
+          position: 'absolute',
+          left: 180,
+          right: 180,
+          top: 135,
+          height: 680,
+          padding: 36,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          opacity: chatEnter,
+          transform: `perspective(1400px) rotateY(${interpolate(chatEnter, [0, 1], [-6, 0])}deg)`,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ fontFamily: FONT_SANS, fontSize: 26, fontWeight: 800, color: '#fff' }}>
+            💬 Antigravity AI Chat
+          </div>
+          <div
+            style={{
+              padding: '6px 16px',
+              borderRadius: 99,
+              backgroundColor: 'rgba(16, 163, 127, 0.2)',
+              border: '1px solid rgba(16, 163, 127, 0.5)',
+              fontFamily: FONT_MONO,
+              fontSize: 15,
+              color: '#34D399',
+            }}
+          >
+            Pasted from ChatGPT / Gemini
+          </div>
+        </div>
+
+        {/* Script Bubble */}
+        <div
+          style={{
+            padding: 28,
+            borderRadius: 20,
+            backgroundColor: 'rgba(30, 41, 59, 0.75)',
+            border: '1px solid rgba(255,255,255,0.12)',
+            fontFamily: FONT_SANS,
+            fontSize: 22,
+            lineHeight: 1.55,
+            color: '#E2E8F0',
+          }}
+        >
+          <div style={{ fontFamily: FONT_MONO, fontSize: 15, color: COLORS.cyan, marginBottom: 10 }}>
+            USER PROMPT SCRIPT:
+          </div>
+          “Scene 1: Hook & App Launch — Namaste dosto! Aaj main aapko dikhaunga ki sirf apne Android phone se studio-level Full HD motion graphics video kaise bana sakte ho...”
+        </div>
+
+        {/* Input Bar + Send Button */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 16,
-            padding: '18px 28px',
-            backgroundColor: 'rgba(15, 23, 42, 0.95)',
-            borderBottom: `1px solid ${COLORS.surfaceBorder}`,
+            gap: 18,
+            padding: '14px 20px',
+            borderRadius: 18,
+            backgroundColor: 'rgba(5, 8, 17, 0.85)',
+            border: `1px solid ${COLORS.border}`,
           }}
         >
-          <div style={{ display: 'flex', gap: 10 }}>
-            <div style={{ width: 14, height: 14, borderRadius: '50%', backgroundColor: COLORS.red }} />
-            <div style={{ width: 14, height: 14, borderRadius: '50%', backgroundColor: COLORS.yellow }} />
-            <div style={{ width: 14, height: 14, borderRadius: '50%', backgroundColor: COLORS.green }} />
+          <div style={{ flex: 1, fontFamily: FONT_SANS, fontSize: 20, color: COLORS.textSecondary }}>
+            8 Scenes Script Ready (1920x1080, 30fps)...
           </div>
           <div
             style={{
-              flex: 1,
-              padding: '12px 22px',
-              borderRadius: 12,
-              backgroundColor: '#050811',
-              border: `1.5px solid ${frame < 130 ? COLORS.cyan : COLORS.surfaceBorder}`,
-              fontFamily: FONT_MONO,
-              fontSize: 22,
-              color: COLORS.textPrimary,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
+              padding: '14px 32px',
+              borderRadius: 14,
+              background: `linear-gradient(90deg, ${COLORS.blue}, ${COLORS.cyan})`,
+              fontFamily: FONT_SANS,
+              fontSize: 20,
+              fontWeight: 800,
+              color: '#040710',
             }}
           >
-            <span>
-              {urlText.slice(0, typedLen)}
-              {frame < 110 && frame % 16 < 8 && (
-                <span style={{ color: COLORS.cyan }}>|</span>
-              )}
-            </span>
-            <span
-              style={{
-                fontSize: 15,
-                color: COLORS.emerald,
-                fontWeight: 700,
-              }}
-            >
-              OFFICIAL HTTPS
-            </span>
+            Send ➤
           </div>
         </div>
+        <TapRipple x={1410} y={595} startFrame={165} color={COLORS.cyan} />
+      </GlassCard>
 
-        {/* Browser Body */}
-        <div style={{ padding: '36px 48px', display: 'flex', flexDirection: 'column', gap: 28 }}>
-          {/* Step 2: OS Selector */}
-          <div
+      {/* Smart Modal Popup: Is prompt se kya banana hai? */}
+      {frame >= 188 && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundColor: 'rgba(4, 7, 16, 0.65)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: modalPop,
+          }}
+        >
+          <GlassCard
             style={{
-              opacity: showStep2 ? spring({ frame: frame - 130, fps, config: { damping: 16 } }) : 0.35,
+              width: 820,
+              padding: 44,
+              border: `2px solid ${COLORS.borderBright}`,
+              transform: `scale(${interpolate(modalPop, [0, 1], [0.85, 1])})`,
             }}
           >
             <div
               style={{
                 fontFamily: FONT_SANS,
-                fontSize: 24,
-                fontWeight: 700,
-                color: COLORS.textPrimary,
-                marginBottom: 18,
+                fontSize: 34,
+                fontWeight: 900,
+                color: '#fff',
+                textAlign: 'center',
+                marginBottom: 32,
               }}
             >
-              Select Operating System &amp; Architecture
+              Is prompt se kya banana hai?
             </div>
-            <div style={{ display: 'flex', gap: 24 }}>
-              {osCards.map((os, i) => {
-                const highlight = showStep2 && os.active;
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28 }}>
+              {/* VIDEO button with glowing highlight ring */}
+              <div
+                style={{
+                  position: 'relative',
+                  padding: '36px 24px',
+                  borderRadius: 22,
+                  background: 'linear-gradient(145deg, rgba(34,211,238,0.22), rgba(234,67,53,0.16))',
+                  border: `3px solid ${COLORS.cyan}`,
+                  boxShadow: `0 0 ${24 + pulse * 26}px ${COLORS.cyan}88`,
+                  textAlign: 'center',
+                }}
+              >
+                <div style={{ fontSize: 54 }}>🎬</div>
+                <div style={{ fontFamily: FONT_SANS, fontSize: 30, fontWeight: 900, color: '#fff', marginTop: 10 }}>
+                  VIDEO
+                </div>
+                <div style={{ fontFamily: FONT_SANS, fontSize: 16, color: COLORS.cyan, marginTop: 6 }}>
+                  Motion Graphics MP4
+                </div>
+                <TapRipple x={180} y={110} startFrame={375} color={COLORS.red} />
+              </div>
+
+              {/* CODE button */}
+              <div
+                style={{
+                  padding: '36px 24px',
+                  borderRadius: 22,
+                  backgroundColor: 'rgba(255,255,255,0.04)',
+                  border: `1.5px solid ${COLORS.border}`,
+                  textAlign: 'center',
+                  opacity: 0.72,
+                }}
+              >
+                <div style={{ fontSize: 54 }}>💻</div>
+                <div style={{ fontFamily: FONT_SANS, fontSize: 30, fontWeight: 800, color: '#CBD5E1', marginTop: 10 }}>
+                  CODE
+                </div>
+                <div style={{ fontFamily: FONT_SANS, fontSize: 16, color: COLORS.textSecondary, marginTop: 6 }}>
+                  App / Script Project
+                </div>
+              </div>
+            </div>
+          </GlassCard>
+        </div>
+      )}
+
+      <StudioChrome sceneNum={3} sceneLabel="Smart VIDEO / CODE Popup" accent={COLORS.cyan} />
+      <KineticSubtitles cues={cues} />
+    </AbsoluteFill>
+  );
+};
+
+// ============================================================================
+// SCENE 4 (scene_5.mp3, 396 frames) — 1-Tap Video Workspace Creation
+// ============================================================================
+const Scene4WorkspaceCreation: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const fade = useSceneFade(10);
+
+  const cardEnter = spring({ frame, fps, config: { damping: 14, stiffness: 125 } });
+  const isReady = frame >= 245;
+  const checkPop = spring({ frame: frame - 245, fps, config: { damping: 10, stiffness: 200 } });
+  const progress = interpolate(frame, [160, 242], [0, 100], CLAMP);
+
+  const cues: SubtitleCue[] = [
+    { start: 8, end: 130, text: 'Agar video workspace abhi set nahi hai...', highlight: 'video workspace' },
+    { start: 131, end: 250, text: 'Bas 1-Tap Create Workspace par click kijiye!', highlight: '1-Tap Create Workspace' },
+    { start: 251, end: 386, text: 'Complete Remotion video project automatically ready!', highlight: 'automatically ready' },
+  ];
+
+  return (
+    <AbsoluteFill style={{ opacity: fade }}>
+      <Audio src={staticFile('scene_5.mp3')} volume={1.0} />
+      <Sequence from={145} durationInFrames={15}>
+        <Audio src={staticFile('sfx_pop.wav')} volume={0.26} />
+      </Sequence>
+      <Sequence from={245} durationInFrames={15}>
+        <Audio src={staticFile('sfx_pop.wav')} volume={0.32} />
+      </Sequence>
+
+      <StudioBackdrop accent={COLORS.emerald} />
+
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: cardEnter,
+          transform: `scale(${interpolate(cardEnter, [0, 1], [0.9, 1])})`,
+        }}
+      >
+        <GlassCard
+          style={{
+            width: 960,
+            padding: 48,
+            border: `2px solid ${isReady ? COLORS.emerald : COLORS.borderBright}`,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ fontFamily: FONT_SANS, fontSize: 34, fontWeight: 900, color: '#fff' }}>
+              {isReady ? '✓ Video Workspace Ready!' : 'Pehle Video Workspace Banayein'}
+            </div>
+            <div
+              style={{
+                padding: '8px 18px',
+                borderRadius: 99,
+                backgroundColor: isReady ? 'rgba(16,185,129,0.2)' : 'rgba(34,211,238,0.16)',
+                fontFamily: FONT_MONO,
+                fontSize: 16,
+                fontWeight: 700,
+                color: isReady ? COLORS.emerald : COLORS.cyan,
+              }}
+            >
+              NH_Motion_Video
+            </div>
+          </div>
+
+          <p style={{ fontFamily: FONT_SANS, fontSize: 22, color: COLORS.textSecondary, marginTop: 14 }}>
+            Remotion 4.0.220 + TypeScript + Public Media Pipeline
+          </p>
+
+          {/* Steps */}
+          <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {[
+              { label: 'Create /NH_Motion_Video/ workspace', threshold: 25 },
+              { label: 'Initialize package.json & Remotion 4.0.220', threshold: 60 },
+              { label: 'Configure src/Root.tsx (1920x1080 @ 30fps)', threshold: 95 },
+            ].map((step) => {
+              const done = progress >= step.threshold;
+              return (
+                <div
+                  key={step.label}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 16,
+                    padding: '16px 22px',
+                    borderRadius: 16,
+                    backgroundColor: 'rgba(255,255,255,0.04)',
+                    border: `1px solid ${done ? COLORS.emerald : COLORS.border}`,
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: FONT_MONO,
+                      fontSize: 20,
+                      fontWeight: 900,
+                      color: done ? COLORS.emerald : COLORS.textSecondary,
+                    }}
+                  >
+                    {done ? '✓' : '○'}
+                  </span>
+                  <span style={{ fontFamily: FONT_SANS, fontSize: 20, fontWeight: 600, color: '#fff' }}>
+                    {step.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* CTA Button or Ready Checkmark */}
+          <div style={{ marginTop: 34, display: 'flex', justifyContent: 'center', position: 'relative' }}>
+            {!isReady ? (
+              <div
+                style={{
+                  padding: '20px 44px',
+                  borderRadius: 18,
+                  background: `linear-gradient(90deg, ${COLORS.blue}, ${COLORS.cyan})`,
+                  fontFamily: FONT_SANS,
+                  fontSize: 24,
+                  fontWeight: 900,
+                  color: '#040710',
+                  boxShadow: `0 12px 32px ${COLORS.cyan}44`,
+                }}
+              >
+                ⚡ 1-Tap Create Workspace
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 16,
+                  padding: '18px 40px',
+                  borderRadius: 18,
+                  backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                  border: `2px solid ${COLORS.emerald}`,
+                  transform: `scale(${interpolate(checkPop, [0, 1], [0.7, 1])})`,
+                }}
+              >
+                <span style={{ fontSize: 30, color: COLORS.emerald }}>✓</span>
+                <span style={{ fontFamily: FONT_SANS, fontSize: 24, fontWeight: 900, color: COLORS.emerald }}>
+                  Video Workspace Ready!
+                </span>
+              </div>
+            )}
+            <TapRipple x={430} y={32} startFrame={145} color={COLORS.cyan} />
+          </div>
+        </GlassCard>
+      </div>
+
+      <StudioChrome sceneNum={4} sceneLabel="1-Tap Video Workspace" accent={COLORS.emerald} />
+      <KineticSubtitles cues={cues} />
+    </AbsoluteFill>
+  );
+};
+
+// ============================================================================
+// SCENE 5 (scene_6.mp3, 739 frames) — Attach ElevenLabs .mp3 & Video Skills
+// ============================================================================
+const Scene5AudioAndSkills: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const fade = useSceneFade(10);
+
+  const dialogEnter = spring({ frame, fps, config: { damping: 14, stiffness: 115 } });
+  const mp3Attached = frame >= 260;
+  const badgePop = spring({ frame: frame - 260, fps, config: { damping: 11, stiffness: 200 } });
+
+  const cues: SubtitleCue[] = [
+    { start: 10, end: 135, text: 'Agle step mein Video Skills aur Audio Setup khulega.', highlight: 'Video Skills aur Audio' },
+    { start: 136, end: 270, text: 'ElevenLabs se bana MP3 (Max 2 MB) Select MP3 se chuniye.', highlight: 'Select MP3' },
+    { start: 271, end: 445, text: 'App automatically public/voiceover.mp3 save kar dega!', highlight: 'voiceover.mp3' },
+    { start: 446, end: 600, text: 'Apni pasand ki Video Editing Skills check kijiye...', highlight: 'Video Editing Skills' },
+    { start: 601, end: 728, text: 'Aur ✨ Create Video Now par tap kar dijiye!', highlight: 'Create Video Now' },
+  ];
+
+  const skills = [
+    'FFmpeg Pro Local Editor',
+    'Kinetic Captions & Subtitles Pro',
+    'Remotion Motion Graphics Architect',
+    'Scene-by-Scene Motion Designer',
+    'Social Media & Reels Auto-Editor',
+    'Ultimate Color, Speed & Audio',
+  ];
+
+  return (
+    <AbsoluteFill style={{ opacity: fade }}>
+      <Audio src={staticFile('scene_6.mp3')} volume={1.0} />
+      <Sequence from={215} durationInFrames={15}>
+        <Audio src={staticFile('sfx_pop.wav')} volume={0.26} />
+      </Sequence>
+      <Sequence from={260} durationInFrames={15}>
+        <Audio src={staticFile('sfx_pop.wav')} volume={0.3} />
+      </Sequence>
+      <Sequence from={650} durationInFrames={15}>
+        <Audio src={staticFile('sfx_pop.wav')} volume={0.32} />
+      </Sequence>
+
+      <StudioBackdrop accent={COLORS.purple} />
+
+      <GlassCard
+        style={{
+          position: 'absolute',
+          left: 150,
+          right: 150,
+          top: 125,
+          height: 690,
+          padding: 40,
+          display: 'grid',
+          gridTemplateColumns: '0.95fr 1.05fr',
+          gap: 36,
+          opacity: dialogEnter,
+          transform: `perspective(1400px) rotateY(${interpolate(dialogEnter, [0, 1], [6, 0])}deg)`,
+        }}
+      >
+        {/* Left Column: Audio Setup */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            padding: 28,
+            borderRadius: 20,
+            backgroundColor: 'rgba(7, 11, 22, 0.85)',
+            border: `1px solid ${COLORS.border}`,
+            position: 'relative',
+          }}
+        >
+          <div>
+            <div style={{ fontFamily: FONT_SANS, fontSize: 28, fontWeight: 900, color: '#fff' }}>
+              🎵 Voiceover Audio Setup
+            </div>
+            <div style={{ fontFamily: FONT_SANS, fontSize: 18, color: COLORS.textSecondary, marginTop: 8 }}>
+              Attach ElevenLabs .mp3 (Max 2 MB)
+            </div>
+
+            <div
+              style={{
+                marginTop: 28,
+                padding: '18px 26px',
+                borderRadius: 16,
+                backgroundColor: 'rgba(168, 85, 247, 0.2)',
+                border: `1.5px solid ${COLORS.purple}`,
+                fontFamily: FONT_SANS,
+                fontSize: 21,
+                fontWeight: 800,
+                color: '#F3E8FF',
+                textAlign: 'center',
+              }}
+            >
+              📂 Select .mp3
+            </div>
+            <TapRipple x={310} y={145} startFrame={215} color={COLORS.purple} />
+
+            {mp3Attached && (
+              <div
+                style={{
+                  marginTop: 24,
+                  padding: '16px 20px',
+                  borderRadius: 16,
+                  backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                  border: `1.5px solid ${COLORS.emerald}`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  transform: `scale(${interpolate(badgePop, [0, 1], [0.82, 1])})`,
+                }}
+              >
+                <span style={{ fontFamily: FONT_MONO, fontSize: 19, fontWeight: 800, color: COLORS.emerald }}>
+                  ✓ voiceover.mp3
+                </span>
+                <span style={{ fontFamily: FONT_MONO, fontSize: 15, color: '#A7F3D0' }}>
+                  1.42 MB • public/
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Live Audio Waveform Pulse */}
+          <div
+            style={{
+              height: 110,
+              borderRadius: 16,
+              backgroundColor: 'rgba(255,255,255,0.03)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 7,
+              padding: '0 20px',
+            }}
+          >
+            {Array.from({ length: 28 }, (_, i) => {
+              const h = mp3Attached
+                ? 18 + Math.abs(Math.sin(frame * 0.22 + i * 0.55)) * 62
+                : 10;
+              return (
+                <div
+                  key={i}
+                  style={{
+                    width: 8,
+                    height: h,
+                    borderRadius: 99,
+                    background: mp3Attached
+                      ? `linear-gradient(180deg, ${COLORS.cyan}, ${COLORS.emerald})`
+                      : 'rgba(255,255,255,0.15)',
+                  }}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right Column: Video Skills + Create Video Now */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            position: 'relative',
+          }}
+        >
+          <div>
+            <div style={{ fontFamily: FONT_SANS, fontSize: 28, fontWeight: 900, color: '#fff', marginBottom: 18 }}>
+              🎛️ Active Video Skills
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {skills.map((skill, idx) => {
+                const checked = frame >= 360 + idx * 35;
                 return (
                   <div
-                    key={os.name}
+                    key={skill}
                     style={{
-                      flex: 1,
-                      padding: '24px 26px',
-                      borderRadius: 18,
-                      backgroundColor: highlight
-                        ? 'rgba(66, 133, 244, 0.18)'
-                        : 'rgba(15, 23, 42, 0.65)',
-                      border: `2px solid ${highlight ? COLORS.blue : COLORS.surfaceBorder}`,
-                      transform: `translateY(${interpolate(
-                        spring({
-                          frame: Math.max(0, frame - (135 + i * 10)),
-                          fps,
-                          config: { damping: 16 },
-                        }),
-                        [0, 1],
-                        [20, 0]
-                      )}px)`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 14,
+                      padding: '13px 18px',
+                      borderRadius: 14,
+                      backgroundColor: checked ? 'rgba(34,211,238,0.12)' : 'rgba(255,255,255,0.04)',
+                      border: `1px solid ${checked ? COLORS.cyan : COLORS.border}`,
                     }}
                   >
                     <div
                       style={{
+                        width: 24,
+                        height: 24,
+                        borderRadius: 7,
+                        backgroundColor: checked ? COLORS.cyan : 'transparent',
+                        border: `2px solid ${checked ? COLORS.cyan : COLORS.textSecondary}`,
                         display: 'flex',
-                        justifyContent: 'space-between',
                         alignItems: 'center',
+                        justifyContent: 'center',
+                        fontFamily: FONT_MONO,
+                        fontSize: 16,
+                        fontWeight: 900,
+                        color: '#040710',
                       }}
                     >
-                      <span
-                        style={{
-                          fontFamily: FONT_SANS,
-                          fontSize: 28,
-                          fontWeight: 800,
-                          color: COLORS.textPrimary,
-                        }}
-                      >
-                        {os.name}
-                      </span>
-                      <span
-                        style={{
-                          padding: '4px 12px',
-                          borderRadius: 8,
-                          backgroundColor: 'rgba(255,255,255,0.08)',
-                          fontFamily: FONT_MONO,
-                          fontSize: 16,
-                          color: COLORS.cyan,
-                        }}
-                      >
-                        {os.badge}
-                      </span>
+                      {checked ? '✓' : ''}
                     </div>
-                    <div
-                      style={{
-                        marginTop: 10,
-                        fontFamily: FONT_SANS,
-                        fontSize: 19,
-                        color: COLORS.textSecondary,
-                      }}
-                    >
-                      {os.arch}
-                    </div>
+                    <span style={{ fontFamily: FONT_SANS, fontSize: 19, fontWeight: 600, color: '#fff' }}>
+                      {skill}
+                    </span>
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Step 3: Downloads Bar */}
-          {showStep3 && (
+          <div
+            style={{
+              padding: '20px 32px',
+              borderRadius: 18,
+              background: `linear-gradient(90deg, ${COLORS.blue}, ${COLORS.cyan}, ${COLORS.emerald})`,
+              fontFamily: FONT_SANS,
+              fontSize: 24,
+              fontWeight: 900,
+              color: '#040710',
+              textAlign: 'center',
+              boxShadow: `0 14px 36px ${COLORS.cyan}44`,
+            }}
+          >
+            ✨ Create Video Now
+          </div>
+          <TapRipple x={360} y={565} startFrame={650} color={COLORS.gold} />
+        </div>
+      </GlassCard>
+
+      <StudioChrome sceneNum={5} sceneLabel="Voiceover & Video Skills" accent={COLORS.purple} />
+      <KineticSubtitles cues={cues} />
+    </AbsoluteFill>
+  );
+};
+
+// ============================================================================
+// SCENE 6 (scene_7.mp3, 379 frames) — AI Writes Motion Graphics Code
+// ============================================================================
+const Scene6AICodeGen: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const fade = useSceneFade(10);
+
+  const splitEnter = spring({ frame, fps, config: { damping: 14, stiffness: 120 } });
+  const scanY = interpolate(frame % 120, [0, 120], [0, 560]);
+
+  const codeLines = [
+    `import { Series, Audio, spring, interpolate, staticFile } from 'remotion';`,
+    `export const MainVideo: React.FC = () => {`,
+    `  const frame = useCurrentFrame();`,
+    `  const { fps } = useVideoConfig();`,
+    `  const pop = spring({ frame, fps, config: { damping: 12 } });`,
+    `  return (`,
+    `    <Series>`,
+    `      <Series.Sequence durationInFrames={571}>`,
+    `        <Audio src={staticFile('voiceover.mp3')} volume={1.0} />`,
+    `        <KineticSubtitles cues={SCENE_CUES} />`,
+    `      </Series.Sequence>`,
+    `    </Series>`,
+    `  );`,
+    `};`,
+  ];
+
+  const visibleLines = Math.floor(interpolate(frame, [20, 320], [1, codeLines.length], CLAMP));
+
+  const cues: SubtitleCue[] = [
+    { start: 8, end: 130, text: 'Bas! Antigravity AI aapki script ko samajh kar...', highlight: 'Antigravity AI' },
+    { start: 131, end: 255, text: 'Smooth spring animations, glowing effects, subtitles,', highlight: 'spring animations' },
+    { start: 256, end: 370, text: 'Aur voiceover sync ka pura React code likh dega!', highlight: 'React code' },
+  ];
+
+  return (
+    <AbsoluteFill style={{ opacity: fade }}>
+      <Audio src={staticFile('scene_7.mp3')} volume={1.0} />
+      <Sequence from={30} durationInFrames={20}>
+        <Audio src={staticFile('sfx_whoosh.wav')} volume={0.2} />
+      </Sequence>
+
+      <StudioBackdrop accent={COLORS.cyan} />
+
+      <div
+        style={{
+          position: 'absolute',
+          left: 120,
+          right: 120,
+          top: 125,
+          height: 690,
+          display: 'grid',
+          gridTemplateColumns: '0.72fr 1.28fr',
+          gap: 28,
+          opacity: splitEnter,
+        }}
+      >
+        {/* Left: AI Chat Progress */}
+        <GlassCard style={{ padding: 30, display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div style={{ fontFamily: FONT_SANS, fontSize: 26, fontWeight: 900, color: '#fff' }}>
+            🤖 AI Motion Architect
+          </div>
+          {[
+            { file: 'Probing public/*.mp3', status: 'DONE', color: COLORS.emerald },
+            { file: 'Updating src/Root.tsx', status: 'DONE', color: COLORS.emerald },
+            { file: 'Writing src/MainVideo.tsx', status: 'ACTIVE', color: COLORS.cyan },
+            { file: 'Syncing Kinetic Subtitles', status: 'ACTIVE', color: COLORS.gold },
+          ].map((task) => (
             <div
+              key={task.file}
               style={{
-                padding: '24px 30px',
-                borderRadius: 18,
-                backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                border: `1.5px solid ${COLORS.emerald}66`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 28,
-                opacity: spring({ frame: frame - 280, fps, config: { damping: 16 } }),
+                padding: '16px 20px',
+                borderRadius: 16,
+                backgroundColor: 'rgba(255,255,255,0.04)',
+                border: `1px solid ${task.color}55`,
               }}
             >
-              <div style={{ flex: 1 }}>
-                <div
+              <div style={{ fontFamily: FONT_MONO, fontSize: 14, color: task.color, fontWeight: 700 }}>
+                ● {task.status}
+              </div>
+              <div style={{ fontFamily: FONT_SANS, fontSize: 19, fontWeight: 700, color: '#fff', marginTop: 4 }}>
+                {task.file}
+              </div>
+            </div>
+          ))}
+        </GlassCard>
+
+        {/* Right: Live Code Editor with Cyan Glow Beam */}
+        <GlassCard
+          style={{
+            padding: 30,
+            backgroundColor: 'rgba(5, 9, 20, 0.92)',
+            border: `1.5px solid ${COLORS.borderBright}`,
+            position: 'relative',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Cyan Glow Scan Beam */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: scanY,
+              height: 4,
+              background: `linear-gradient(90deg, transparent, ${COLORS.cyan}, transparent)`,
+              boxShadow: `0 0 24px ${COLORS.cyan}`,
+              pointerEvents: 'none',
+            }}
+          />
+
+          <div
+            style={{
+              fontFamily: FONT_MONO,
+              fontSize: 17,
+              color: COLORS.cyan,
+              marginBottom: 20,
+              display: 'flex',
+              justifyContent: 'space-between',
+            }}
+          >
+            <span>src/Root.tsx &amp; src/MainVideo.tsx</span>
+            <span style={{ color: COLORS.emerald }}>TypeScript Strict ✓</span>
+          </div>
+
+          <div style={{ fontFamily: FONT_MONO, fontSize: 19, lineHeight: 1.75 }}>
+            {codeLines.slice(0, visibleLines).map((line, idx) => (
+              <div key={idx} style={{ display: 'flex', gap: 18 }}>
+                <span style={{ color: 'rgba(148,163,184,0.45)', width: 28, textAlign: 'right' }}>
+                  {idx + 1}
+                </span>
+                <span
                   style={{
-                    fontFamily: FONT_MONO,
-                    fontSize: 22,
-                    fontWeight: 700,
-                    color: COLORS.textPrimary,
+                    color: line.includes('Audio')
+                      ? COLORS.gold
+                      : line.includes('spring') || line.includes('Series')
+                      ? COLORS.cyan
+                      : '#E2E8F0',
                   }}
                 >
-                  Antigravity-Setup-x64.exe
+                  {line}
+                </span>
+              </div>
+            ))}
+          </div>
+        </GlassCard>
+      </div>
+
+      <StudioChrome sceneNum={6} sceneLabel="AI Writes Motion Code" accent={COLORS.cyan} />
+      <KineticSubtitles cues={cues} />
+    </AbsoluteFill>
+  );
+};
+
+// ============================================================================
+// SCENE 7 (scene_8.mp3, 813 frames) — 1-Tap Free Remotion Cloud Render
+// ============================================================================
+const Scene7CloudRender: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const fade = useSceneFade(10);
+
+  const winEnter = spring({ frame, fps, config: { damping: 14, stiffness: 115 } });
+  const renderPct = Math.round(interpolate(frame, [260, 770], [0, 100], CLAMP));
+  const packetPos = (frame * 5) % 100;
+
+  const cues: SubtitleCue[] = [
+    { start: 10, end: 135, text: 'Code ready hote hi Remotion Cloud Render open kijiye.', highlight: 'Remotion Cloud Render' },
+    { start: 136, end: 270, text: 'Format chuniye: 16:9 YouTube ya 9:16 Shorts...', highlight: '16:9 YouTube' },
+    { start: 271, end: 420, text: 'Aur Start Free Cloud Render par click kar dijiye!', highlight: 'Start Free Cloud Render' },
+    { start: 421, end: 615, text: 'GitHub ke free cloud server par 1080p MP4 render hoga...', highlight: 'GitHub ke free cloud' },
+    { start: 616, end: 800, text: 'Bina aapke phone ki RAM ya battery kharch kiye!', highlight: 'Zero RAM / Battery' },
+  ];
+
+  return (
+    <AbsoluteFill style={{ opacity: fade }}>
+      <Audio src={staticFile('scene_8.mp3')} volume={1.0} />
+      <Sequence from={250} durationInFrames={15}>
+        <Audio src={staticFile('sfx_pop.wav')} volume={0.28} />
+      </Sequence>
+
+      <StudioBackdrop accent={COLORS.blue} />
+
+      <GlassCard
+        style={{
+          position: 'absolute',
+          left: 150,
+          right: 150,
+          top: 125,
+          height: 690,
+          padding: 40,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          opacity: winEnter,
+          transform: `scale(${interpolate(winEnter, [0, 1], [0.92, 1])})`,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ fontFamily: FONT_SANS, fontSize: 32, fontWeight: 900, color: '#fff' }}>
+            🎞 Remotion Cloud Render (GitHub Actions)
+          </div>
+          <div
+            style={{
+              padding: '8px 18px',
+              borderRadius: 99,
+              backgroundColor: 'rgba(16, 185, 129, 0.18)',
+              border: `1px solid ${COLORS.emerald}`,
+              fontFamily: FONT_MONO,
+              fontSize: 16,
+              fontWeight: 700,
+              color: COLORS.emerald,
+            }}
+          >
+            Zero Phone RAM / Battery Used
+          </div>
+        </div>
+
+        {/* Format Selector */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+          <div
+            style={{
+              padding: '20px 26px',
+              borderRadius: 18,
+              backgroundColor: 'rgba(34, 211, 238, 0.16)',
+              border: `2.5px solid ${COLORS.cyan}`,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <div>
+              <div style={{ fontFamily: FONT_SANS, fontSize: 22, fontWeight: 900, color: '#fff' }}>
+                📺 16:9 YouTube (1920×1080)
+              </div>
+              <div style={{ fontFamily: FONT_MONO, fontSize: 15, color: COLORS.cyan, marginTop: 4 }}>
+                Selected • 30fps H.264
+              </div>
+            </div>
+            <span style={{ fontSize: 26, color: COLORS.cyan }}>✓</span>
+          </div>
+
+          <div
+            style={{
+              padding: '20px 26px',
+              borderRadius: 18,
+              backgroundColor: 'rgba(255,255,255,0.04)',
+              border: `1px solid ${COLORS.border}`,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              opacity: 0.75,
+            }}
+          >
+            <div>
+              <div style={{ fontFamily: FONT_SANS, fontSize: 22, fontWeight: 800, color: '#CBD5E1' }}>
+                📱 9:16 Shorts / Reels (1080×1920)
+              </div>
+              <div style={{ fontFamily: FONT_MONO, fontSize: 15, color: COLORS.textSecondary, marginTop: 4 }}>
+                Vertical Auto-Reframe
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Pipeline Diagram: Phone -> GitHub Ubuntu Cloud -> 1080p MP4 */}
+        <div
+          style={{
+            padding: '26px 32px',
+            borderRadius: 20,
+            backgroundColor: 'rgba(5, 8, 17, 0.86)',
+            border: `1px solid ${COLORS.border}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          {[
+            { icon: '📱', title: 'Android Phone', sub: 'Upload Project' },
+            { icon: '☁️', title: 'GitHub Ubuntu Cloud', sub: 'Free Chromium Render' },
+            { icon: '🎬', title: '1080p MP4', sub: 'Saved to Gallery' },
+          ].map((node, idx) => (
+            <React.Fragment key={node.title}>
+              <div style={{ textAlign: 'center', width: 250 }}>
+                <div style={{ fontSize: 44 }}>{node.icon}</div>
+                <div style={{ fontFamily: FONT_SANS, fontSize: 20, fontWeight: 800, color: '#fff', marginTop: 6 }}>
+                  {node.title}
                 </div>
+                <div style={{ fontFamily: FONT_MONO, fontSize: 14, color: COLORS.cyan, marginTop: 2 }}>
+                  {node.sub}
+                </div>
+              </div>
+              {idx < 2 && (
                 <div
                   style={{
-                    marginTop: 12,
-                    height: 12,
-                    borderRadius: 999,
+                    flex: 1,
+                    height: 6,
                     backgroundColor: 'rgba(255,255,255,0.1)',
+                    borderRadius: 99,
+                    position: 'relative',
                     overflow: 'hidden',
                   }}
                 >
                   <div
                     style={{
-                      width: `${dlProgress}%`,
-                      height: '100%',
-                      borderRadius: 999,
-                      background: `linear-gradient(90deg, ${COLORS.blue}, ${COLORS.emerald})`,
+                      position: 'absolute',
+                      left: `${packetPos}%`,
+                      top: -2,
+                      width: 48,
+                      height: 10,
+                      borderRadius: 99,
+                      background: `linear-gradient(90deg, ${COLORS.blue}, ${COLORS.cyan})`,
+                      boxShadow: `0 0 16px ${COLORS.cyan}`,
                     }}
                   />
                 </div>
-              </div>
-              <div
-                style={{
-                  padding: '12px 24px',
-                  borderRadius: 12,
-                  backgroundColor: dlProgress >= 100 ? COLORS.emerald : COLORS.blue,
-                  color: '#050811',
-                  fontFamily: FONT_SANS,
-                  fontWeight: 800,
-                  fontSize: 20,
-                }}
-              >
-                {dlProgress >= 100 ? 'Verified • Open Installer' : `${Math.round(dlProgress)}%`}
-              </div>
-            </div>
-          )}
+              )}
+            </React.Fragment>
+          ))}
         </div>
 
-        {/* Animated Click Points */}
-        {frame < 130 && <ClickCursor x={420} y={34} clickFrame={22} label="Address Bar" />}
-        {frame >= 130 && frame < 280 && (
-          <ClickCursor x={280} y={280} clickFrame={185} label="Select OS + Arch" />
-        )}
-        {frame >= 280 && (
-          <ClickCursor x={1440} y={450} clickFrame={390} label="Open Verified File" />
-        )}
-      </GlassCard>
-
-      <KineticSubtitles cues={cues} />
-    </AbsoluteFill>
-  );
-};
-
-/* ============================================================================
- * SCENE 3: PART 2 — INSTALL, LAUNCH & SIGN IN (Steps 4–7, 450 frames / 15.0s)
- * ========================================================================== */
-const Scene3InstallSignIn: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const opacity = useSceneFade(12);
-
-  const activeStep =
-    frame < 120 ? 4 : frame < 210 ? 5 : frame < 330 ? 6 : 7;
-
-  const steps = [
-    {
-      num: 'STEP 4',
-      title: 'Run Installer',
-      desc: 'Windows: Setup Wizard • macOS: Drag DMG to Applications • Linux: Official package',
-      accent: COLORS.blue,
-    },
-    {
-      num: 'STEP 5',
-      title: 'Launch App',
-      desc: 'Open from Start Menu / Applications. Allow initial setup to finish.',
-      accent: COLORS.cyan,
-    },
-    {
-      num: 'STEP 6',
-      title: 'Google Sign-In',
-      desc: 'Complete browser auth. Never share password or verification codes.',
-      accent: COLORS.yellow,
-    },
-    {
-      num: 'STEP 7',
-      title: 'Workspace Setup',
-      desc: 'Select "Software Engineering" role for coding and click Continue.',
-      accent: COLORS.emerald,
-    },
-  ];
-
-  const cues: SubtitleCue[] = [
-    {
-      start: 0,
-      end: 120,
-      text: 'Step 4: Installer run karein — Windows wizard, macOS DMG drag, ya Linux package follow karein.',
-      highlight: 'Installer run karein',
-    },
-    {
-      start: 120,
-      end: 210,
-      text: 'Step 5: Antigravity launch karein; first launch par initial setup mein thoda time lag sakta hai.',
-      highlight: 'Antigravity launch',
-    },
-    {
-      start: 210,
-      end: 330,
-      text: 'Step 6: Sign in par click karke official Google authentication complete karein. Password share na karein.',
-      highlight: 'Google authentication',
-    },
-    {
-      start: 330,
-      end: 450,
-      text: 'Step 7: First-time setup mein coding ke liye Software Engineering workspace select karein.',
-      highlight: 'Software Engineering',
-    },
-  ];
-
-  return (
-    <AbsoluteFill style={{ opacity, padding: '68px 110px' }}>
-      <SceneHeader
-        partLabel="Part 2 • Steps 4–7"
-        title="Install, Sign In & First-Time Setup"
-        accent={COLORS.emerald}
-      />
-
-      <div
-        style={{
-          marginTop: 32,
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: 28,
-          position: 'relative',
-        }}
-      >
-        {steps.map((s, idx) => {
-          const stepNum = idx + 4;
-          const isCurrent = activeStep === stepNum;
-          const isDone = activeStep > stepNum;
-          const cardIn = spring({
-            frame: Math.max(0, frame - idx * 12),
-            fps,
-            config: { damping: 16 },
-          });
-
-          return (
-            <GlassCard
-              key={s.num}
-              accentColor={isCurrent ? s.accent : COLORS.surfaceBorder}
-              tiltSeed={idx}
-              style={{
-                padding: '30px 34px',
-                opacity: cardIn,
-                transform: `scale(${isCurrent ? 1.02 : 0.98})`,
-                borderWidth: isCurrent ? 2 : 1,
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: 14,
-                }}
-              >
-                <span
-                  style={{
-                    padding: '6px 14px',
-                    borderRadius: 999,
-                    backgroundColor: `${s.accent}22`,
-                    color: s.accent,
-                    fontFamily: FONT_MONO,
-                    fontSize: 17,
-                    fontWeight: 800,
-                  }}
-                >
-                  {s.num}
-                </span>
-                <span
-                  style={{
-                    fontFamily: FONT_MONO,
-                    fontSize: 16,
-                    fontWeight: 700,
-                    color: isDone
-                      ? COLORS.emerald
-                      : isCurrent
-                        ? COLORS.yellow
-                        : COLORS.textSecondary,
-                  }}
-                >
-                  {isDone ? '✓ COMPLETED' : isCurrent ? '● ACTIVE' : 'UPCOMING'}
-                </span>
-              </div>
-              <div
-                style={{
-                  fontFamily: FONT_SANS,
-                  fontSize: 32,
-                  fontWeight: 800,
-                  color: COLORS.textPrimary,
-                  marginBottom: 10,
-                }}
-              >
-                {s.title}
-              </div>
-              <div
-                style={{
-                  fontFamily: FONT_SANS,
-                  fontSize: 22,
-                  color: COLORS.textSecondary,
-                  lineHeight: 1.45,
-                }}
-              >
-                {s.desc}
-              </div>
-
-              {stepNum === 6 && isCurrent && (
-                <div
-                  style={{
-                    marginTop: 18,
-                    padding: '10px 16px',
-                    borderRadius: 12,
-                    backgroundColor: 'rgba(234, 67, 53, 0.16)',
-                    border: `1px solid ${COLORS.red}66`,
-                    color: '#FCA5A5',
-                    fontFamily: FONT_SANS,
-                    fontSize: 18,
-                    fontWeight: 700,
-                  }}
-                >
-                  Privacy Tip: Hide email &amp; profile details when recording!
-                </div>
-              )}
-
-              {stepNum === 7 && isCurrent && (
-                <div
-                  style={{
-                    marginTop: 18,
-                    display: 'inline-block',
-                    padding: '10px 22px',
-                    borderRadius: 12,
-                    backgroundColor: COLORS.emerald,
-                    color: '#050811',
-                    fontFamily: FONT_SANS,
-                    fontSize: 19,
-                    fontWeight: 800,
-                  }}
-                >
-                  Software Engineering → Continue
-                </div>
-              )}
-            </GlassCard>
-          );
-        })}
-
-        {activeStep === 6 && (
-          <ClickCursor x={320} y={470} clickFrame={255} label="Sign in with Google" />
-        )}
-        {activeStep === 7 && (
-          <ClickCursor x={1080} y={535} clickFrame={385} label="Select & Continue" />
-        )}
-      </div>
-
-      <KineticSubtitles cues={cues} />
-    </AbsoluteFill>
-  );
-};
-
-/* ============================================================================
- * SCENE 4: PART 3 — PREPARE CHATGPT BRIEF (Steps 8–10, 420 frames / 14.0s)
- * ========================================================================== */
-const Scene4ChatGPTBrief: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const opacity = useSceneFade(12);
-
-  const samplePrompt =
-    'Act as a senior software engineer. Help me plan a [PROJECT TYPE] project. Provide requirements, architecture, folder structure, milestones, and test plan.';
-  const typedCount = Math.floor(interpolate(frame, [95, 235], [0, samplePrompt.length], CLAMP));
-  const showResponse = frame >= 270;
-  const copied = frame >= 360;
-
-  const cues: SubtitleCue[] = [
-    {
-      start: 0,
-      end: 100,
-      text: 'Step 8: Ab chatgpt.com open kijiye aur New Chat mein message box select karein.',
-      highlight: 'chatgpt.com',
-    },
-    {
-      start: 100,
-      end: 280,
-      text: 'Step 9: Project brief prompt paste karein — architecture, folder structure aur test plan banwayein.',
-      highlight: 'Project brief prompt',
-    },
-    {
-      start: 280,
-      end: 420,
-      text: 'Step 10: Useful instructions copy karein. Private API keys ya passwords kabhi paste na karein.',
-      highlight: 'Private API keys',
-    },
-  ];
-
-  return (
-    <AbsoluteFill style={{ opacity, padding: '68px 110px' }}>
-      <SceneHeader
-        partLabel="Part 3 • Steps 8–10"
-        title="Prepare Project Brief in ChatGPT"
-        accent={COLORS.chatgpt}
-      />
-
-      <GlassCard
-        accentColor={COLORS.chatgpt}
-        style={{
-          marginTop: 28,
-          padding: '30px 38px',
-          height: 650,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          position: 'relative',
-        }}
-      >
-        {/* ChatGPT Header */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderBottom: `1px solid ${COLORS.surfaceBorder}`,
-            paddingBottom: 16,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <ChatGPTLogo size={44} />
-            <span
-              style={{
-                fontFamily: FONT_SANS,
-                fontSize: 26,
-                fontWeight: 800,
-                color: COLORS.textPrimary,
-              }}
-            >
-              chatgpt.com — New Chat
+        {/* CTA & Progress Bar */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, position: 'relative' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              fontFamily: FONT_MONO,
+              fontSize: 20,
+              fontWeight: 800,
+              color: '#fff',
+            }}
+          >
+            <span>🚀 Start Free Cloud Render (.mp4)</span>
+            <span style={{ color: renderPct === 100 ? COLORS.emerald : COLORS.cyan }}>
+              {renderPct}%
             </span>
           </div>
           <div
             style={{
-              padding: '8px 16px',
-              borderRadius: 10,
-              backgroundColor: 'rgba(234, 67, 53, 0.16)',
-              border: `1px solid ${COLORS.red}55`,
-              color: '#FCA5A5',
-              fontFamily: FONT_SANS,
-              fontSize: 17,
-              fontWeight: 700,
+              height: 18,
+              borderRadius: 99,
+              backgroundColor: 'rgba(255,255,255,0.08)',
+              overflow: 'hidden',
             }}
           >
-            Never paste API keys, passwords, or private tokens
-          </div>
-        </div>
-
-        {/* ChatGPT Response Area */}
-        <div style={{ flex: 1, padding: '24px 0', overflow: 'hidden' }}>
-          {showResponse ? (
             <div
               style={{
-                padding: '24px 28px',
-                borderRadius: 18,
-                backgroundColor: 'rgba(16, 163, 127, 0.12)',
-                border: `1.5px solid ${COLORS.chatgpt}66`,
-                opacity: spring({ frame: frame - 270, fps, config: { damping: 16 } }),
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: 14,
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: FONT_MONO,
-                    fontSize: 18,
-                    fontWeight: 800,
-                    color: COLORS.chatgpt,
-                  }}
-                >
-                  CHATGPT PROJECT BRIEF READY
-                </span>
-                <span
-                  style={{
-                    padding: '8px 20px',
-                    borderRadius: 10,
-                    backgroundColor: copied ? COLORS.emerald : COLORS.chatgpt,
-                    color: '#050811',
-                    fontFamily: FONT_SANS,
-                    fontWeight: 800,
-                    fontSize: 18,
-                  }}
-                >
-                  {copied ? '✓ Copied Instructions' : 'Copy Response'}
-                </span>
-              </div>
-              <div
-                style={{
-                  fontFamily: FONT_MONO,
-                  fontSize: 20,
-                  lineHeight: 1.55,
-                  color: COLORS.textPrimary,
-                }}
-              >
-                1. Requirements &amp; Scope • 2. Architecture &amp; Tech Stack
-                <br />
-                3. Folder Structure • 4. Milestones &amp; Test Checklist
-              </div>
-            </div>
-          ) : (
-            <div
-              style={{
+                width: `${renderPct}%`,
                 height: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontFamily: FONT_SANS,
-                fontSize: 26,
-                color: COLORS.textSecondary,
+                background: `linear-gradient(90deg, ${COLORS.blue}, ${COLORS.cyan}, ${COLORS.emerald})`,
+                boxShadow: `0 0 20px ${COLORS.cyan}88`,
               }}
-            >
-              Step 8 &amp; 9: Enter your structured project prompt below...
-            </div>
-          )}
-        </div>
-
-        {/* Composer Box */}
-        <div
-          style={{
-            padding: '20px 24px',
-            borderRadius: 18,
-            backgroundColor: '#050811',
-            border: `2px solid ${frame < 270 ? COLORS.chatgpt : COLORS.surfaceBorder}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 20,
-          }}
-        >
-          <div
-            style={{
-              fontFamily: FONT_MONO,
-              fontSize: 20,
-              color: COLORS.textPrimary,
-              lineHeight: 1.45,
-              flex: 1,
-            }}
-          >
-            {typedCount > 0
-              ? samplePrompt.slice(0, typedCount)
-              : 'Message ChatGPT...'}
+            />
           </div>
-          <div
-            style={{
-              padding: '12px 24px',
-              borderRadius: 12,
-              backgroundColor: COLORS.chatgpt,
-              color: '#050811',
-              fontFamily: FONT_SANS,
-              fontWeight: 800,
-              fontSize: 20,
-            }}
-          >
-            Send ↑
-          </div>
+          <TapRipple x={220} y={10} startFrame={250} color={COLORS.cyan} />
         </div>
-
-        {frame < 100 && (
-          <ClickCursor x={280} y={530} clickFrame={45} label="Message Box" />
-        )}
-        {frame >= 220 && frame < 270 && (
-          <ClickCursor x={1520} y={530} clickFrame={248} label="Send Prompt" />
-        )}
-        {frame >= 270 && (
-          <ClickCursor x={1440} y={145} clickFrame={360} label="Copy Brief" />
-        )}
       </GlassCard>
 
+      <StudioChrome sceneNum={7} sceneLabel="Free Cloud Render" accent={COLORS.blue} />
       <KineticSubtitles cues={cues} />
     </AbsoluteFill>
   );
 };
 
-/* ============================================================================
- * SCENE 5: PART 4A — WORKSPACE & AGENT PROMPT (Steps 11–13, 420 frames / 14.0s)
- * ========================================================================== */
-const Scene5AgentPrompt: React.FC = () => {
+// ============================================================================
+// SCENE 8 (scene_9.mp3, 903 frames) — Final Exported MP4 Play & Outro
+// ============================================================================
+const Scene8FinalPlayOutro: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const opacity = useSceneFade(12);
+  const fade = useSceneFade(12);
 
-  const followUp =
-    'Review this project brief and workspace. First inspect existing files and propose a step-by-step plan. Do not overwrite files without asking.';
-  const pasted = frame >= 250;
+  // Phase 1 (0..540): Green Play Exported Full HD MP4 button -> Full HD Video Player
+  // Phase 2 (540..903): Smooth zoom-out finale + Subscribe CTA + Powered by NH Developer
+  const isPlaying = frame >= 150 && frame < 560;
+  const isOutro = frame >= 560;
+
+  const playerPop = spring({ frame: frame - 150, fps, config: { damping: 14, stiffness: 115 } });
+  const outroPop = spring({ frame: frame - 560, fps, config: { damping: 14, stiffness: 100 } });
+  const playBarPct = interpolate(frame, [150, 550], [0, 100], CLAMP);
 
   const cues: SubtitleCue[] = [
-    {
-      start: 0,
-      end: 130,
-      text: 'Step 11: Antigravity mein dedicated project folder open karein. Important files ka backup rakhein.',
-      highlight: 'dedicated project folder',
-    },
-    {
-      start: 130,
-      end: 240,
-      text: 'Step 12: Agent panel open karke ek naya task conversation start karein.',
-      highlight: 'Agent panel',
-    },
-    {
-      start: 240,
-      end: 420,
-      text: 'Step 13: ChatGPT ka brief paste karein aur Agent ko pehle plan aur file inspection karne ko kahein.',
-      highlight: 'plan aur file inspection',
-    },
+    { start: 10, end: 145, text: '100% Complete! Ab Play Exported Full HD MP4 par tap...', highlight: 'Play Exported Full HD MP4' },
+    { start: 146, end: 325, text: 'Crystal-clear ElevenLabs voiceover & studio motion graphics!', highlight: 'ElevenLabs voiceover' },
+    { start: 326, end: 520, text: 'Pro transitions... sab kuch sirf ek Android phone se!', highlight: 'ek Android phone' },
+    { start: 521, end: 730, text: 'Video pasand aaya toh Like, Subscribe aur Comment zaroor karein!', highlight: 'Like, Subscribe' },
+    { start: 731, end: 890, text: 'Milte hain agli video mein — Powered by NH Developer!', highlight: 'Powered by NH Developer' },
   ];
 
   return (
-    <AbsoluteFill style={{ opacity, padding: '68px 110px' }}>
-      <SceneHeader
-        partLabel="Part 4 • Steps 11–13"
-        title="Open Workspace & Paste Brief in Agent"
-        accent={COLORS.purple}
-      />
+    <AbsoluteFill style={{ opacity: fade }}>
+      <Audio src={staticFile('scene_9.mp3')} volume={1.0} />
+      <Sequence from={130} durationInFrames={15}>
+        <Audio src={staticFile('sfx_pop.wav')} volume={0.3} />
+      </Sequence>
+      <Sequence from={560} durationInFrames={20}>
+        <Audio src={staticFile('sfx_whoosh.wav')} volume={0.22} />
+      </Sequence>
 
-      <div
-        style={{
-          marginTop: 28,
-          display: 'grid',
-          gridTemplateColumns: '1fr 1.35fr',
-          gap: 28,
-          height: 640,
-          position: 'relative',
-        }}
-      >
-        {/* Left: Workspace & Folder */}
-        <GlassCard
-          accentColor={frame < 130 ? COLORS.cyan : COLORS.surfaceBorder}
-          style={{ padding: '28px 30px', display: 'flex', flexDirection: 'column', gap: 18 }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <AntigravityLogo size={42} />
-            <span
-              style={{
-                fontFamily: FONT_SANS,
-                fontSize: 24,
-                fontWeight: 800,
-                color: COLORS.textPrimary,
-              }}
-            >
-              Workspace Explorer
-            </span>
-          </div>
-          <div
-            style={{
-              padding: '16px 20px',
-              borderRadius: 14,
-              backgroundColor: 'rgba(34, 211, 238, 0.14)',
-              border: `1.5px solid ${COLORS.cyan}66`,
-              fontFamily: FONT_MONO,
-              fontSize: 20,
-              color: COLORS.textPrimary,
-            }}
-          >
-            📁 my-project-folder/
-          </div>
-          <div
-            style={{
-              fontFamily: FONT_MONO,
-              fontSize: 18,
-              color: COLORS.textSecondary,
-              lineHeight: 1.8,
-              paddingLeft: 12,
-            }}
-          >
-            ├── src/
-            <br />
-            ├── tests/
-            <br />
-            ├── package.json
-            <br />
-            └── README.md
-          </div>
-          <div
-            style={{
-              marginTop: 'auto',
-              padding: '14px 18px',
-              borderRadius: 12,
-              backgroundColor: 'rgba(251, 188, 5, 0.14)',
-              border: `1px solid ${COLORS.yellow}55`,
-              color: COLORS.yellow,
-              fontFamily: FONT_SANS,
-              fontSize: 18,
-              fontWeight: 700,
-            }}
-          >
-            Tip: Keep a backup of existing important files!
-          </div>
-        </GlassCard>
+      <StudioBackdrop accent={COLORS.emerald} />
 
-        {/* Right: Agent Panel */}
-        <GlassCard
-          accentColor={frame >= 130 ? COLORS.purple : COLORS.surfaceBorder}
+      {!isPlaying && !isOutro && (
+        /* Tap Green Play Exported Full HD MP4 */
+        <div
           style={{
-            padding: '28px 32px',
+            position: 'absolute',
+            inset: 0,
             display: 'flex',
             flexDirection: 'column',
-            justifyContent: 'space-between',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 28,
           }}
         >
+          <div style={{ fontFamily: FONT_MONO, fontSize: 26, fontWeight: 800, color: COLORS.emerald }}>
+            ✓ RENDER 100% COMPLETE • out/video.mp4 (1920×1080)
+          </div>
           <div
             style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              borderBottom: `1px solid ${COLORS.surfaceBorder}`,
-              paddingBottom: 14,
+              padding: '28px 54px',
+              borderRadius: 24,
+              background: `linear-gradient(90deg, ${COLORS.green}, ${COLORS.emerald})`,
+              fontFamily: FONT_SANS,
+              fontSize: 32,
+              fontWeight: 900,
+              color: '#040710',
+              boxShadow: `0 20px 60px ${COLORS.emerald}66`,
+              position: 'relative',
             }}
           >
-            <span
-              style={{
-                fontFamily: FONT_SANS,
-                fontSize: 26,
-                fontWeight: 800,
-                color: COLORS.textPrimary,
-              }}
-            >
-              Antigravity Agent Panel
-            </span>
-            <span
-              style={{
-                padding: '8px 16px',
-                borderRadius: 10,
-                backgroundColor: `${COLORS.purple}28`,
-                border: `1px solid ${COLORS.purple}`,
-                color: COLORS.textPrimary,
-                fontFamily: FONT_SANS,
-                fontSize: 17,
-                fontWeight: 700,
-              }}
-            >
-              + New Conversation
-            </span>
+            ▶ Play Exported Full HD MP4
+            <TapRipple x={260} y={45} startFrame={130} color="#FFFFFF" />
           </div>
+        </div>
+      )}
 
-          <div
-            style={{
-              padding: '22px 24px',
-              borderRadius: 16,
-              backgroundColor: '#050811',
-              border: `2px solid ${pasted ? COLORS.purple : COLORS.surfaceBorder}`,
-              opacity: pasted
-                ? spring({ frame: frame - 250, fps, config: { damping: 16 } })
-                : 0.45,
-            }}
-          >
-            <div
-              style={{
-                fontFamily: FONT_MONO,
-                fontSize: 15,
-                color: COLORS.cyan,
-                fontWeight: 700,
-                marginBottom: 8,
-              }}
-            >
-              PASTED BRIEF + SAFETY FOLLOW-UP PROMPT
-            </div>
-            <div
-              style={{
-                fontFamily: FONT_MONO,
-                fontSize: 19,
-                lineHeight: 1.5,
-                color: COLORS.textPrimary,
-              }}
-            >
-              {pasted ? followUp : 'Paste ChatGPT project brief here...'}
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <div
-              style={{
-                padding: '12px 28px',
-                borderRadius: 12,
-                backgroundColor: COLORS.purple,
-                color: COLORS.textPrimary,
-                fontFamily: FONT_SANS,
-                fontWeight: 800,
-                fontSize: 20,
-              }}
-            >
-              Send to Agent →
-            </div>
-          </div>
-        </GlassCard>
-
-        {frame < 130 && (
-          <ClickCursor x={220} y={135} clickFrame={55} label="Open Folder" />
-        )}
-        {frame >= 130 && frame < 240 && (
-          <ClickCursor x={1480} y={55} clickFrame={180} label="New Conversation" />
-        )}
-        {frame >= 240 && (
-          <ClickCursor x={1490} y={565} clickFrame={340} label="Send Prompt" />
-        )}
-      </div>
-
-      <KineticSubtitles cues={cues} />
-    </AbsoluteFill>
-  );
-};
-
-/* ============================================================================
- * SCENE 6: PART 4B — REVIEW DIFF, BUILD & TEST (Steps 14–15, 390 frames / 13.0s)
- * ========================================================================== */
-const Scene6ReviewBuild: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const opacity = useSceneFade(12);
-
-  const isBuildPhase = frame >= 200;
-  const buildDone = frame >= 310;
-
-  const cues: SubtitleCue[] = [
-    {
-      start: 0,
-      end: 200,
-      text: 'Step 14: Agent ke plan aur code diff ko dhyan se review karein. Har change blindly approve mat kijiye.',
-      highlight: 'code diff ko dhyan se review',
-    },
-    {
-      start: 200,
-      end: 390,
-      text: 'Step 15: Build aur tests run karein. Error aaye to exact message Agent ko dein aur dobara verify karein.',
-      highlight: 'Build aur tests run',
-    },
-  ];
-
-  return (
-    <AbsoluteFill style={{ opacity, padding: '68px 110px' }}>
-      <SceneHeader
-        partLabel="Part 4 • Steps 14–15"
-        title="Review Diffs, Build & Run Real Tests"
-        accent={COLORS.yellow}
-      />
-
-      <div
-        style={{
-          marginTop: 28,
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: 28,
-          height: 640,
-          position: 'relative',
-        }}
-      >
-        {/* Step 14: Diff Review */}
+      {isPlaying && (
+        /* Full HD Video Player Preview */
         <GlassCard
-          accentColor={!isBuildPhase ? COLORS.yellow : COLORS.surfaceBorder}
-          style={{ padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 18 }}
+          style={{
+            position: 'absolute',
+            left: 160,
+            right: 160,
+            top: 120,
+            height: 690,
+            overflow: 'hidden',
+            border: `2px solid ${COLORS.emerald}`,
+            transform: `scale(${interpolate(playerPop, [0, 1], [0.88, 1])})`,
+            opacity: playerPop,
+            display: 'flex',
+            flexDirection: 'column',
+          }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span
-              style={{
-                fontFamily: FONT_SANS,
-                fontSize: 28,
-                fontWeight: 800,
-                color: COLORS.textPrimary,
-              }}
-            >
-              Step 14: Plan &amp; Code Diff
-            </span>
-            <span
-              style={{
-                padding: '6px 14px',
-                borderRadius: 999,
-                backgroundColor: `${COLORS.yellow}22`,
-                color: COLORS.yellow,
-                fontFamily: FONT_MONO,
-                fontSize: 16,
-                fontWeight: 800,
-              }}
-            >
-              REVIEW FIRST
-            </span>
-          </div>
-
-          <div
-            style={{
-              padding: '20px 22px',
-              borderRadius: 16,
-              backgroundColor: '#050811',
-              fontFamily: FONT_MONO,
-              fontSize: 19,
-              lineHeight: 1.65,
-            }}
-          >
-            <div style={{ color: '#F87171' }}>- const port = 3000;</div>
-            <div style={{ color: '#34D399' }}>+ const port = Number(env.PORT ?? 3000);</div>
-            <div style={{ color: '#34D399' }}>+ export function validateConfig() {'{ ... }'}</div>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginTop: 'auto',
-            }}
-          >
-            <span style={{ fontFamily: FONT_SANS, fontSize: 19, color: COLORS.textSecondary }}>
-              Understand every edit before accepting
-            </span>
-            <div style={{ display: 'flex', gap: 12 }}>
-              <div
-                style={{
-                  padding: '10px 20px',
-                  borderRadius: 10,
-                  backgroundColor: 'rgba(255,255,255,0.1)',
-                  color: COLORS.textPrimary,
-                  fontFamily: FONT_SANS,
-                  fontWeight: 700,
-                  fontSize: 18,
-                }}
-              >
-                Inspect
-              </div>
-              <div
-                style={{
-                  padding: '10px 20px',
-                  borderRadius: 10,
-                  backgroundColor: COLORS.emerald,
-                  color: '#050811',
-                  fontFamily: FONT_SANS,
-                  fontWeight: 800,
-                  fontSize: 18,
-                }}
-              >
-                Accept
-              </div>
-            </div>
-          </div>
-        </GlassCard>
-
-        {/* Step 15: Terminal Build & Test */}
-        <GlassCard
-          accentColor={isBuildPhase ? COLORS.emerald : COLORS.surfaceBorder}
-          style={{ padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 18 }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span
-              style={{
-                fontFamily: FONT_SANS,
-                fontSize: 28,
-                fontWeight: 800,
-                color: COLORS.textPrimary,
-              }}
-            >
-              Step 15: Build &amp; Test Output
-            </span>
-            <span
-              style={{
-                padding: '6px 14px',
-                borderRadius: 999,
-                backgroundColor: buildDone ? `${COLORS.emerald}22` : `${COLORS.cyan}22`,
-                color: buildDone ? COLORS.emerald : COLORS.cyan,
-                fontFamily: FONT_MONO,
-                fontSize: 16,
-                fontWeight: 800,
-              }}
-            >
-              {buildDone ? '✓ VERIFIED PASS' : 'TERMINAL'}
-            </span>
-          </div>
-
           <div
             style={{
               flex: 1,
-              padding: '20px 22px',
-              borderRadius: 16,
-              backgroundColor: '#050811',
-              fontFamily: FONT_MONO,
-              fontSize: 19,
-              lineHeight: 1.7,
-              color: COLORS.textPrimary,
+              background: 'radial-gradient(circle at 50% 45%, #162447 0%, #070B16 80%)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 20,
             }}
           >
-            <div style={{ color: COLORS.cyan }}>$ npm run build &amp;&amp; npm test</div>
-            {isBuildPhase && (
-              <div style={{ opacity: spring({ frame: frame - 205, fps, config: { damping: 16 } }) }}>
-                <div>Compiling TypeScript modules...</div>
-                <div>Running unit &amp; integration tests...</div>
-              </div>
-            )}
-            {buildDone && (
-              <div
-                style={{
-                  marginTop: 12,
-                  color: COLORS.emerald,
-                  fontWeight: 800,
-                  opacity: spring({ frame: frame - 310, fps, config: { damping: 16 } }),
-                }}
-              >
-                ✓ Build succeeded • All tests passed (0 errors)
-              </div>
-            )}
+            <Img src={NH_ARCH_SVG_DATA_URI} style={{ width: 120, height: 120, borderRadius: 28 }} />
+            <div style={{ fontFamily: FONT_SANS, fontSize: 44, fontWeight: 900, color: '#fff' }}>
+              1080p Full HD MP4 Playing Smoothly
+            </div>
+            <div style={{ fontFamily: FONT_MONO, fontSize: 20, color: COLORS.cyan }}>
+              60 FPS Crisp Motion • ElevenLabs Audio • Kinetic Captions
+            </div>
           </div>
 
-          <div style={{ fontFamily: FONT_SANS, fontSize: 19, color: COLORS.textSecondary }}>
-            If an error occurs, send the exact message to Agent and re-test.
-          </div>
-        </GlassCard>
-
-        {!isBuildPhase && (
-          <ClickCursor x={685} y={555} clickFrame={135} label="Accept Reviewed Diff" />
-        )}
-        {isBuildPhase && (
-          <ClickCursor x={1150} y={180} clickFrame={235} label="Run Build & Tests" />
-        )}
-      </div>
-
-      <KineticSubtitles cues={cues} />
-    </AbsoluteFill>
-  );
-};
-
-/* ============================================================================
- * SCENE 7: PART 5 — CONNECTION CLARIFIED (300 frames / 10.0s)
- * ========================================================================== */
-const Scene7ConnectionClarified: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const opacity = useSceneFade(12);
-
-  const slideLeft = spring({ frame, fps, config: { damping: 16 } });
-  const slideRight = spring({ frame: Math.max(0, frame - 10), fps, config: { damping: 16 } });
-  const bridge = spring({ frame: Math.max(0, frame - 24), fps, config: { damping: 14 } });
-
-  const cues: SubtitleCue[] = [
-    {
-      start: 0,
-      end: 150,
-      text: 'Important: ChatGPT Free/Plus account Antigravity mein directly sign in karke connect nahi hota.',
-      highlight: 'directly sign in karke connect nahi hota',
-    },
-    {
-      start: 150,
-      end: 300,
-      text: 'Hum copy-paste workflow use kar rahe hain. Dono tools ka sign-in aur billing alag ho sakta hai.',
-      highlight: 'copy-paste workflow',
-    },
-  ];
-
-  return (
-    <AbsoluteFill style={{ opacity, padding: '68px 110px' }}>
-      <SceneHeader
-        partLabel="Part 5 • Important Clarification"
-        title="How ChatGPT & Antigravity Work Together"
-        accent={COLORS.cyan}
-      />
-
-      <div
-        style={{
-          marginTop: 42,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 32,
-          height: 460,
-        }}
-      >
-        <GlassCard
-          accentColor={COLORS.chatgpt}
-          style={{
-            flex: 1,
-            height: '100%',
-            padding: 36,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'center',
-            textAlign: 'center',
-            gap: 18,
-            transform: `translateX(${interpolate(slideLeft, [0, 1], [-60, 0])}px)`,
-            opacity: slideLeft,
-          }}
-        >
-          <ChatGPTLogo size={84} />
-          <div style={{ fontFamily: FONT_SANS, fontSize: 34, fontWeight: 800, color: COLORS.textPrimary }}>
-            ChatGPT
-          </div>
-          <div style={{ fontFamily: FONT_SANS, fontSize: 22, color: COLORS.textSecondary, lineHeight: 1.4 }}>
-            Planning, Architecture &amp; Briefs
-            <br />
-            (Separate Sign-In &amp; Billing)
-          </div>
-        </GlassCard>
-
-        {/* Copy-Paste Bridge */}
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 12,
-            transform: `scale(${bridge})`,
-            opacity: bridge,
-          }}
-        >
+          {/* Player Controls Bar */}
           <div
             style={{
-              padding: '12px 24px',
-              borderRadius: 999,
-              backgroundColor: COLORS.yellow,
-              color: '#050811',
-              fontFamily: FONT_MONO,
-              fontSize: 20,
-              fontWeight: 800,
+              height: 76,
+              backgroundColor: 'rgba(4, 7, 16, 0.94)',
+              borderTop: `1px solid ${COLORS.border}`,
+              padding: '0 32px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 22,
             }}
           >
-            COPY → PASTE
-          </div>
-          <div style={{ fontFamily: FONT_SANS, fontSize: 18, color: COLORS.textSecondary }}>
-            No Direct Account Link
-          </div>
-        </div>
-
-        <GlassCard
-          accentColor={COLORS.blue}
-          style={{
-            flex: 1,
-            height: '100%',
-            padding: 36,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'center',
-            textAlign: 'center',
-            gap: 18,
-            transform: `translateX(${interpolate(slideRight, [0, 1], [60, 0])}px)`,
-            opacity: slideRight,
-          }}
-        >
-          <AntigravityLogo size={84} />
-          <div style={{ fontFamily: FONT_SANS, fontSize: 34, fontWeight: 800, color: COLORS.textPrimary }}>
-            Google Antigravity
-          </div>
-          <div style={{ fontFamily: FONT_SANS, fontSize: 22, color: COLORS.textSecondary, lineHeight: 1.4 }}>
-            Workspace, Agent Execution &amp; Diffs
-            <br />
-            (Google Auth &amp; Own Models)
+            <span style={{ fontSize: 24, color: COLORS.emerald }}>▶</span>
+            <div
+              style={{
+                flex: 1,
+                height: 8,
+                borderRadius: 99,
+                backgroundColor: 'rgba(255,255,255,0.12)',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                style={{
+                  width: `${playBarPct}%`,
+                  height: '100%',
+                  background: `linear-gradient(90deg, ${COLORS.cyan}, ${COLORS.emerald})`,
+                }}
+              />
+            </div>
+            <span style={{ fontFamily: FONT_MONO, fontSize: 16, color: '#fff' }}>
+              1080p HD
+            </span>
           </div>
         </GlassCard>
-      </div>
+      )}
 
-      <KineticSubtitles cues={cues} />
-    </AbsoluteFill>
-  );
-};
-
-/* ============================================================================
- * SCENE 8: CHECKLIST RECAP & OUTRO (270 frames / 9.0s)
- * ========================================================================== */
-const Scene8Outro: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const opacity = useSceneFade(14);
-
-  const pillars = [
-    'Official Download Only',
-    'Protect Credentials & Backups',
-    'Review Every Diff & Plan',
-    'Verify Real Build & Tests',
-  ];
-
-  const cues: SubtitleCue[] = [
-    {
-      start: 0,
-      end: 135,
-      text: 'Official site se download karein, backup rakhein, aur AI ke har change ko review karein.',
-      highlight: 'review karein',
-    },
-    {
-      start: 135,
-      end: 270,
-      text: 'Tutorial pasand aaya ho to Like, Subscribe aur Comment karein. Milte hain next video mein. Jai Hind!',
-      highlight: 'Like, Subscribe aur Comment',
-    },
-  ];
-
-  return (
-    <AbsoluteFill style={{ opacity, padding: '68px 110px' }}>
-      <div
-        style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 32,
-          paddingBottom: 60,
-        }}
-      >
+      {isOutro && (
+        /* Smooth Zoom-out Finale + Subscribe CTA + Powered by NH Developer */
         <div
           style={{
-            fontFamily: FONT_SANS,
-            fontSize: 58,
-            fontWeight: 900,
-            color: COLORS.textPrimary,
-            textAlign: 'center',
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 28,
+            opacity: outroPop,
+            transform: `scale(${interpolate(outroPop, [0, 1], [1.08, 1])})`,
           }}
         >
-          Ready to Build with Antigravity + ChatGPT!
-        </div>
+          <Img src={NH_ARCH_SVG_DATA_URI} style={{ width: 132, height: 132, borderRadius: 30 }} />
+          <div
+            style={{
+              fontFamily: FONT_SANS,
+              fontSize: 64,
+              fontWeight: 900,
+              color: '#fff',
+              letterSpacing: -1,
+            }}
+          >
+            NH Antigravity Linux OS
+          </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, width: '100%', maxWidth: 1240 }}>
-          {pillars.map((item, i) => {
-            const pIn = spring({
-              frame: Math.max(0, frame - i * 10),
-              fps,
-              config: { damping: 16 },
-            });
-            return (
-              <GlassCard
-                key={item}
-                accentColor={COLORS.emerald}
-                style={{
-                  padding: '22px 28px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 16,
-                  opacity: pIn,
-                  transform: `translateY(${interpolate(pIn, [0, 1], [24, 0])}px)`,
-                }}
-              >
-                <span style={{ color: COLORS.emerald, fontSize: 28, fontWeight: 900 }}>✓</span>
-                <span style={{ fontFamily: FONT_SANS, fontSize: 25, fontWeight: 700, color: COLORS.textPrimary }}>
-                  {item}
-                </span>
-              </GlassCard>
-            );
-          })}
-        </div>
-
-        {/* Official Links & CTA */}
-        <div style={{ display: 'flex', gap: 20, marginTop: 8 }}>
-          {['👍 LIKE', '🔔 SUBSCRIBE', '💬 COMMENT IDEA'].map((cta, idx) => {
-            const ctaIn = spring({
-              frame: Math.max(0, frame - (120 + idx * 10)),
-              fps,
-              config: { damping: 14 },
-            });
-            return (
+          {/* Like / Subscribe / Comment CTA */}
+          <div style={{ display: 'flex', gap: 22 }}>
+            {[
+              { label: '👍 LIKE', color: COLORS.blue },
+              { label: '🔔 SUBSCRIBE', color: COLORS.red },
+              { label: '💬 COMMENT', color: COLORS.emerald },
+            ].map((cta) => (
               <div
-                key={cta}
+                key={cta.label}
                 style={{
-                  padding: '14px 28px',
-                  borderRadius: 999,
-                  backgroundColor: idx === 1 ? COLORS.red : 'rgba(255,255,255,0.1)',
-                  border: `1.5px solid ${idx === 1 ? COLORS.red : COLORS.surfaceBorder}`,
-                  color: COLORS.textPrimary,
+                  padding: '16px 32px',
+                  borderRadius: 16,
+                  backgroundColor: `${cta.color}24`,
+                  border: `2px solid ${cta.color}`,
                   fontFamily: FONT_SANS,
-                  fontSize: 22,
-                  fontWeight: 800,
-                  transform: `scale(${ctaIn})`,
+                  fontSize: 24,
+                  fontWeight: 900,
+                  color: '#fff',
                 }}
               >
-                {cta}
+                {cta.label}
               </div>
-            );
-          })}
-        </div>
-      </div>
+            ))}
+          </div>
 
+          <div
+            style={{
+              marginTop: 12,
+              padding: '14px 36px',
+              borderRadius: 999,
+              backgroundColor: 'rgba(255,255,255,0.06)',
+              border: `1px solid ${COLORS.borderBright}`,
+              fontFamily: FONT_SANS,
+              fontSize: 26,
+              fontWeight: 800,
+              color: COLORS.cyan,
+            }}
+          >
+            Powered by NH Developer
+          </div>
+        </div>
+      )}
+
+      <StudioChrome sceneNum={8} sceneLabel="Final MP4 & Outro" accent={COLORS.emerald} />
       <KineticSubtitles cues={cues} />
     </AbsoluteFill>
   );
 };
 
-/* ============================================================================
- * MAIN COMPOSITION
- * ========================================================================== */
-const SCENE_DURATIONS = [210, 420, 450, 420, 420, 390, 300, 270] as const;
-
+// ============================================================================
+// MAIN VIDEO COMPOSITION
+// ============================================================================
 export const MainVideo: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
-  const progressPct = interpolate(frame, [0, durationInFrames], [0, 100], CLAMP);
-
-  let acc = 0;
-  const transitionFrames = SCENE_DURATIONS.slice(0, -1).map((dur) => {
-    acc += dur;
-    return acc;
-  });
-
   return (
     <AbsoluteFill style={{ backgroundColor: COLORS.bgDeep }}>
-      <AnimatedBackground />
-
-      {/* Subtle SFX on transitions & key clicks (using verified files in public/) */}
-      <Sequence from={0} durationInFrames={45}>
-        <Audio src={staticFile('sfx_whoosh.wav')} volume={0.25} />
-      </Sequence>
-      {transitionFrames.map((startFrame) => (
-        <Sequence key={startFrame} from={startFrame} durationInFrames={45}>
-          <Audio src={staticFile('sfx_whoosh.wav')} volume={0.25} />
-        </Sequence>
-      ))}
-      <Sequence from={210 + 185} durationInFrames={25}>
-        <Audio src={staticFile('sfx_pop.wav')} volume={0.22} />
-      </Sequence>
-      <Sequence from={1080 + 248} durationInFrames={25}>
-        <Audio src={staticFile('sfx_pop.wav')} volume={0.22} />
-      </Sequence>
-
       <Series>
-        <Series.Sequence durationInFrames={SCENE_DURATIONS[0]}>
-          <Scene1Opening />
+        <Series.Sequence durationInFrames={SCENE_DURATIONS.scene1}>
+          <Scene1HookAppLaunch />
         </Series.Sequence>
-        <Series.Sequence durationInFrames={SCENE_DURATIONS[1]}>
-          <Scene2Download />
+        <Series.Sequence durationInFrames={SCENE_DURATIONS.scene2}>
+          <Scene2DesktopTour />
         </Series.Sequence>
-        <Series.Sequence durationInFrames={SCENE_DURATIONS[2]}>
-          <Scene3InstallSignIn />
+        <Series.Sequence durationInFrames={SCENE_DURATIONS.scene3}>
+          <Scene3ScriptPopup />
         </Series.Sequence>
-        <Series.Sequence durationInFrames={SCENE_DURATIONS[3]}>
-          <Scene4ChatGPTBrief />
+        <Series.Sequence durationInFrames={SCENE_DURATIONS.scene4}>
+          <Scene4WorkspaceCreation />
         </Series.Sequence>
-        <Series.Sequence durationInFrames={SCENE_DURATIONS[4]}>
-          <Scene5AgentPrompt />
+        <Series.Sequence durationInFrames={SCENE_DURATIONS.scene5}>
+          <Scene5AudioAndSkills />
         </Series.Sequence>
-        <Series.Sequence durationInFrames={SCENE_DURATIONS[5]}>
-          <Scene6ReviewBuild />
+        <Series.Sequence durationInFrames={SCENE_DURATIONS.scene6}>
+          <Scene6AICodeGen />
         </Series.Sequence>
-        <Series.Sequence durationInFrames={SCENE_DURATIONS[6]}>
-          <Scene7ConnectionClarified />
+        <Series.Sequence durationInFrames={SCENE_DURATIONS.scene7}>
+          <Scene7CloudRender />
         </Series.Sequence>
-        <Series.Sequence durationInFrames={SCENE_DURATIONS[7]}>
-          <Scene8Outro />
+        <Series.Sequence durationInFrames={SCENE_DURATIONS.scene8}>
+          <Scene8FinalPlayOutro />
         </Series.Sequence>
       </Series>
-
-      {/* Top Animated Progress Bar */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: `${progressPct}%`,
-          height: 5,
-          background: `linear-gradient(90deg, ${COLORS.blue}, ${COLORS.cyan}, ${COLORS.chatgpt})`,
-          zIndex: 60,
-        }}
-      />
-
-      {/* Subtle Footer Credit */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 18,
-          right: 36,
-          fontFamily: FONT_MONO,
-          fontSize: 16,
-          fontWeight: 600,
-          color: 'rgba(148, 163, 184, 0.65)',
-          letterSpacing: 0.6,
-          zIndex: 60,
-        }}
-      >
-        Powered by NH Developer
-      </div>
     </AbsoluteFill>
   );
 };
