@@ -22,12 +22,18 @@ import {
   TypingBox,
   UiCard,
 } from '../components/StudioChrome';
+import {
+  VoiceoverFocusStrip,
+  focusRingStyle,
+  useActiveCueIndex,
+} from '../components/VoiceoverFocus';
 
 export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = ({
   durationInFrames,
 }) => {
   const frame = useCurrentFrame();
   const playheadX = interpolate(frame % 210, [0, 210], [20, 620]);
+  const activeCue = useActiveCueIndex(4, durationInFrames - 8);
 
   return (
     <AbsoluteFill>
@@ -61,7 +67,7 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
         />
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: 26, width: 1240 }}>
-          <UiCard width="100%" padding={26} delay={8}>
+          <UiCard width="100%" padding={26} delay={8} style={focusRingStyle(activeCue === 0 || activeCue === 1 || activeCue === 3, 'blue')}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <span style={{ fontSize: 18, fontWeight: 800, color: '#0F172A' }}>
                 🎬 Video Editing Workflow
@@ -74,6 +80,7 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
                   color: '#166534',
                   fontSize: 13,
                   fontWeight: 800,
+                  ...focusRingStyle(activeCue === 0, 'green'),
                 }}
               >
                 ACTIVE ON
@@ -85,7 +92,7 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
               startFrame={16}
               charsPerFrame={1.35}
             />
-            <div style={{ marginTop: 18 }}>
+            <div style={{ marginTop: 18, borderRadius: 16, ...focusRingStyle(activeCue === 3, 'orange') }}>
               <StrikeMyth
                 myth="Auto-Creates Video App"
                 truth="Plans Architecture & Engine"
@@ -94,7 +101,7 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
             </div>
           </UiCard>
 
-          <UiCard width="100%" padding={26} delay={14}>
+          <UiCard width="100%" padding={26} delay={14} style={focusRingStyle(activeCue === 2, 'blue')}>
             <div style={{ fontSize: 15, fontWeight: 800, color: '#2563EB', marginBottom: 14 }}>
               MULTI-TRACK TIMELINE PREVIEW
             </div>
@@ -161,6 +168,16 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
         </div>
       </div>
 
+      <VoiceoverFocusStrip
+        audioDurationFrames={durationInFrames - 8}
+        cues={[
+          { icon: 'video', label: 'Video Skill ON', sublabel: 'Enable Workflow', accent: 'green' },
+          { icon: 'claude', label: 'Prompt Claude', sublabel: 'Plan Video Editor', accent: 'blue' },
+          { icon: 'timeline', label: 'Timeline • Trim • Audio', sublabel: 'Structured Export', accent: 'purple' },
+          { icon: 'mp4', label: 'Media Engine', sublabel: 'Implement Real Code', accent: 'orange' },
+        ]}
+      />
+
       <KineticSubtitles
         audioDurationFrames={durationInFrames - 8}
         cues={[
@@ -179,6 +196,7 @@ export const Scene08AndroidUiSkill: React.FC<{ durationInFrames: number }> = ({
 }) => {
   const frame = useCurrentFrame();
   const isDarkPreview = Math.floor(frame / 150) % 2 === 1;
+  const activeCue = useActiveCueIndex(3, durationInFrames - 8);
 
   return (
     <AbsoluteFill>
@@ -212,7 +230,7 @@ export const Scene08AndroidUiSkill: React.FC<{ durationInFrames: number }> = ({
         />
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: 26, width: 1240 }}>
-          <UiCard width="100%" padding={26} delay={8}>
+          <UiCard width="100%" padding={26} delay={8} style={focusRingStyle(activeCue === 0, 'orange')}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <span style={{ fontSize: 18, fontWeight: 800, color: '#0F172A' }}>
                 📱 Android UI/UX Design
@@ -225,6 +243,7 @@ export const Scene08AndroidUiSkill: React.FC<{ durationInFrames: number }> = ({
                   color: '#166534',
                   fontSize: 13,
                   fontWeight: 800,
+                  ...focusRingStyle(activeCue === 0, 'green'),
                 }}
               >
                 ACTIVE ON
@@ -238,7 +257,7 @@ export const Scene08AndroidUiSkill: React.FC<{ durationInFrames: number }> = ({
             />
           </UiCard>
 
-          <UiCard width="100%" padding={26} delay={14}>
+          <UiCard width="100%" padding={26} delay={14} style={focusRingStyle(activeCue >= 1, 'blue')}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <span style={{ fontSize: 15, fontWeight: 800, color: '#EA580C' }}>
                 MATERIAL 3 SCREEN CAROUSEL
@@ -286,6 +305,15 @@ export const Scene08AndroidUiSkill: React.FC<{ durationInFrames: number }> = ({
         </div>
       </div>
 
+      <VoiceoverFocusStrip
+        audioDurationFrames={durationInFrames - 8}
+        cues={[
+          { icon: 'android', label: 'Android UI/UX ON', sublabel: 'Activate Second Skill', accent: 'green' },
+          { icon: 'uiux', label: 'Material 3 UI/UX', sublabel: 'Hierarchy & Typography', accent: 'orange' },
+          { icon: 'compose', label: 'Jetpack Compose', sublabel: 'Android Studio Ready', accent: 'blue' },
+        ]}
+      />
+
       <KineticSubtitles
         audioDurationFrames={durationInFrames - 8}
         cues={[
@@ -303,6 +331,7 @@ export const Scene09CombinedSkills: React.FC<{ durationInFrames: number }> = ({
 }) => {
   const frame = useCurrentFrame();
   const pulse = interpolate(frame % 60, [0, 30, 60], [1, 1.06, 1]);
+  const activeCue = useActiveCueIndex(3, durationInFrames - 8);
 
   return (
     <AbsoluteFill>
@@ -337,7 +366,7 @@ export const Scene09CombinedSkills: React.FC<{ durationInFrames: number }> = ({
 
         <UiCard width={1160} padding={34} delay={8}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 28 }}>
-            <div style={{ padding: 24, borderRadius: 20, backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE' }}>
+            <div style={{ padding: 24, borderRadius: 20, backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', ...focusRingStyle(activeCue === 1 || activeCue === 2, 'blue') }}>
               <div style={{ fontSize: 14, fontWeight: 800, color: '#2563EB' }}>SKILL 01</div>
               <div style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', marginTop: 6 }}>
                 Video Editing Skill
@@ -347,14 +376,14 @@ export const Scene09CombinedSkills: React.FC<{ durationInFrames: number }> = ({
               </div>
             </div>
 
-            <div style={{ transform: `scale(${pulse})`, textAlign: 'center' }}>
+            <div style={{ transform: `scale(${pulse})`, textAlign: 'center', padding: 14, borderRadius: 22, ...focusRingStyle(activeCue === 0, 'purple') }}>
               <ClaudeLogo size={88} />
               <div style={{ fontSize: 14, fontWeight: 800, color: '#0F172A', marginTop: 8 }}>
                 UNIFIED OUTPUT
               </div>
             </div>
 
-            <div style={{ padding: 24, borderRadius: 20, backgroundColor: '#FFF7ED', border: '1px solid #FED7AA' }}>
+            <div style={{ padding: 24, borderRadius: 20, backgroundColor: '#FFF7ED', border: '1px solid #FED7AA', ...focusRingStyle(activeCue === 1 || activeCue === 2, 'orange') }}>
               <div style={{ fontSize: 14, fontWeight: 800, color: '#EA580C' }}>SKILL 02</div>
               <div style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', marginTop: 6 }}>
                 Android UI/UX Skill
@@ -366,6 +395,15 @@ export const Scene09CombinedSkills: React.FC<{ durationInFrames: number }> = ({
           </div>
         </UiCard>
       </div>
+
+      <VoiceoverFocusStrip
+        audioDurationFrames={durationInFrames - 8}
+        cues={[
+          { icon: 'claude', label: 'Combined Test', sublabel: 'Two Skills Together', accent: 'purple' },
+          { icon: 'video', label: 'UI/UX + Video Workflow', sublabel: 'Unified Output', accent: 'blue' },
+          { icon: 'folder', label: 'Custom Skill Library', sublabel: 'Per-Task Organization', accent: 'orange' },
+        ]}
+      />
 
       <KineticSubtitles
         audioDurationFrames={durationInFrames - 8}
@@ -382,6 +420,7 @@ export const Scene09CombinedSkills: React.FC<{ durationInFrames: number }> = ({
 export const Scene10ImportantTips: React.FC<{ durationInFrames: number }> = ({
   durationInFrames,
 }) => {
+  const activeCue = useActiveCueIndex(4, durationInFrames - 8);
   const tips = [
     { num: '01', title: 'CHECK SKILL SOURCE', desc: 'Review SKILL.md & scripts before upload' },
     { num: '02', title: 'KEEP SKILLS UPDATED', desc: 'Re-upload updated ZIP manually' },
@@ -421,7 +460,18 @@ export const Scene10ImportantTips: React.FC<{ durationInFrames: number }> = ({
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24, width: 1240 }}>
           {tips.map((t, idx) => (
-            <UiCard key={idx} width="100%" padding={28} delay={10 + idx * 12}>
+            <UiCard
+              key={idx}
+              width="100%"
+              padding={28}
+              delay={10 + idx * 12}
+              style={focusRingStyle(
+                (idx === 0 && (activeCue === 0 || activeCue === 1)) ||
+                  (idx === 1 && activeCue === 2) ||
+                  (idx === 2 && activeCue === 3),
+                'orange'
+              )}
+            >
               <div style={{ fontSize: 15, fontWeight: 900, color: '#EA580C' }}>CARD {t.num}</div>
               <div style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', marginTop: 8 }}>
                 🛡️ {t.title}
@@ -433,8 +483,20 @@ export const Scene10ImportantTips: React.FC<{ durationInFrames: number }> = ({
           ))}
         </div>
 
-        <StrikeMyth myth="GitHub Auto-Syncs to Claude" truth="Re-upload Updated ZIP" startFrame={120} />
+        <div style={{ borderRadius: 16, ...focusRingStyle(activeCue === 2, 'blue') }}>
+          <StrikeMyth myth="GitHub Auto-Syncs to Claude" truth="Re-upload Updated ZIP" startFrame={120} />
+        </div>
       </div>
+
+      <VoiceoverFocusStrip
+        audioDurationFrames={durationInFrames - 8}
+        cues={[
+          { icon: 'shield', label: 'Verify Source', sublabel: 'Avoid Unknown Repos', accent: 'orange' },
+          { icon: 'skillmd', label: 'Review SKILL.md', sublabel: 'Check Instructions', accent: 'blue' },
+          { icon: 'sync', label: 'Re-upload ZIP', sublabel: 'No Auto-Sync', accent: 'purple' },
+          { icon: 'test', label: 'Test Prompts', sublabel: 'Verify Real Output', accent: 'green' },
+        ]}
+      />
 
       <KineticSubtitles
         audioDurationFrames={durationInFrames - 8}
@@ -452,6 +514,7 @@ export const Scene10ImportantTips: React.FC<{ durationInFrames: number }> = ({
 export const Scene11Outro: React.FC<{ durationInFrames: number }> = ({ durationInFrames }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const activeCue = useActiveCueIndex(3, durationInFrames - 8);
   const ringPct = Math.round(
     interpolate(frame, [10, 95], [0, 100], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
   );
@@ -587,6 +650,7 @@ export const Scene11Outro: React.FC<{ durationInFrames: number }> = ({ durationI
                     fontWeight: 800,
                     transform: `scale(${isFollowing ? interpolate(btnScale, [0, 1], [0.92, 1]) : 1})`,
                     boxShadow: '0 10px 24px rgba(37, 99, 235, 0.25)',
+                    ...focusRingStyle(activeCue === 1, 'green'),
                   }}
                 >
                   {isFollowing ? '✓ Following' : '+ Follow'}
@@ -602,6 +666,15 @@ export const Scene11Outro: React.FC<{ durationInFrames: number }> = ({ durationI
           />
         </div>
       </div>
+
+      <VoiceoverFocusStrip
+        audioDurationFrames={durationInFrames - 8}
+        cues={[
+          { icon: 'zip', label: 'Skills Imported!', sublabel: 'GitHub → Claude AI', accent: 'blue' },
+          { icon: 'subscribe', label: 'Like, Subscribe & Share', sublabel: 'Support NH Developer', accent: 'green' },
+          { icon: 'nh', label: 'Practical Learning', sublabel: 'Build Real Projects', accent: 'orange' },
+        ]}
+      />
 
       <KineticSubtitles
         audioDurationFrames={durationInFrames - 8}
