@@ -241,8 +241,177 @@ const PointerCursor: React.FC<{ pressed: boolean }> = ({ pressed }) => (
   </svg>
 );
 
-const PHONE_W = 424;
-const PHONE_H = 940;
+// Exact 722:1600 screenshot aspect ratio (0.45125) sized to fit 1080p stage cleanly
+const PHONE_W = 397;
+const PHONE_H = 880;
+const BEZEL_PX = 9;
+const CHASSIS_PX = 4;
+
+const RealisticPhoneFrame: React.FC<{
+  accentColor: string;
+  tiltDeg: number;
+  children: React.ReactNode;
+}> = ({ accentColor, tiltDeg, children }) => {
+  const bezelW = PHONE_W + BEZEL_PX * 2;
+  const bezelH = PHONE_H + BEZEL_PX * 2;
+  const outerW = bezelW + CHASSIS_PX * 2;
+  const outerH = bezelH + CHASSIS_PX * 2;
+
+  return (
+    <div
+      style={{
+        width: outerW,
+        height: outerH,
+        position: 'relative',
+        transform: `rotateY(${tiltDeg}deg)`,
+        transformStyle: 'preserve-3d',
+      }}
+    >
+      {/* Right Side Hardware Buttons: Power & Volume Rocker */}
+      <div
+        style={{
+          position: 'absolute',
+          right: -4,
+          top: 205,
+          width: 4,
+          height: 62,
+          borderRadius: '0 3px 3px 0',
+          background:
+            'linear-gradient(180deg, #94A3B8 0%, #475569 50%, #1E293B 100%)',
+          boxShadow: '1px 0 4px rgba(0, 0, 0, 0.6)',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          right: -4,
+          top: 292,
+          width: 4,
+          height: 112,
+          borderRadius: '0 3px 3px 0',
+          background:
+            'linear-gradient(180deg, #94A3B8 0%, #475569 50%, #1E293B 100%)',
+          boxShadow: '1px 0 4px rgba(0, 0, 0, 0.6)',
+        }}
+      />
+
+      {/* Left Side Subtle Action/SIM Accent */}
+      <div
+        style={{
+          position: 'absolute',
+          left: -3,
+          top: 235,
+          width: 3,
+          height: 44,
+          borderRadius: '3px 0 0 3px',
+          background:
+            'linear-gradient(180deg, #64748B 0%, #334155 60%, #0F172A 100%)',
+          boxShadow: '-1px 0 3px rgba(0, 0, 0, 0.5)',
+        }}
+      />
+
+      {/* Outer Brushed Titanium Chassis */}
+      <div
+        style={{
+          width: outerW,
+          height: outerH,
+          borderRadius: 42,
+          padding: CHASSIS_PX,
+          background:
+            'linear-gradient(145deg, #94A3B8 0%, #334155 20%, #64748B 48%, #1E293B 76%, #94A3B8 100%)',
+          boxShadow: `0 34px 85px rgba(0, 0, 0, 0.82), 0 0 55px ${accentColor}2E, inset 0 1px 1.5px rgba(255, 255, 255, 0.5), inset 0 -1px 1.5px rgba(0, 0, 0, 0.7)`,
+          position: 'relative',
+        }}
+      >
+        {/* Inner Matte Black Display Bezel */}
+        <div
+          style={{
+            width: bezelW,
+            height: bezelH,
+            borderRadius: 38,
+            padding: BEZEL_PX,
+            backgroundColor: '#05070C',
+            boxShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.08)',
+            position: 'relative',
+          }}
+        >
+          {/* Top Earpiece Speaker Grille */}
+          <div
+            style={{
+              position: 'absolute',
+              top: 3,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: 54,
+              height: 3.5,
+              borderRadius: 999,
+              backgroundColor: '#1E293B',
+              boxShadow: 'inset 0 1px 1px rgba(0, 0, 0, 0.9)',
+              zIndex: 35,
+            }}
+          />
+
+          {/* Screen Viewport (Exact 722:1600 Aspect Ratio) */}
+          <div
+            style={{
+              width: PHONE_W,
+              height: PHONE_H,
+              borderRadius: 30,
+              overflow: 'hidden',
+              position: 'relative',
+              backgroundColor: '#0B1120',
+            }}
+          >
+            {children}
+
+            {/* Realistic Front Camera Punch-Hole */}
+            <div
+              style={{
+                position: 'absolute',
+                top: 9,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                width: 13,
+                height: 13,
+                borderRadius: '50%',
+                backgroundColor: '#020408',
+                border: '1.5px solid rgba(100, 116, 139, 0.35)',
+                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.75)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 32,
+                pointerEvents: 'none',
+              }}
+            >
+              <div
+                style={{
+                  width: 5,
+                  height: 5,
+                  borderRadius: '50%',
+                  background:
+                    'radial-gradient(circle at 35% 35%, rgba(56, 189, 248, 0.75), rgba(15, 23, 42, 0.96) 70%)',
+                }}
+              />
+            </div>
+
+            {/* Subtle Gorilla Glass Diagonal Reflection */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background:
+                  'linear-gradient(118deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.02) 26%, transparent 46%)',
+                pointerEvents: 'none',
+                zIndex: 30,
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
   scene,
@@ -480,14 +649,14 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '54px 86px 76px 96px',
+          padding: '44px 86px 68px 96px',
           gap: 72,
         }}
       >
-        {/* LEFT STAGE: 3D Mobile Frame with Pixel-Locked Marker */}
+        {/* LEFT STAGE: 3D Realistic Mobile Frame with Pixel-Locked Marker */}
         <div
           style={{
-            width: PHONE_W + 24,
+            width: PHONE_W + 44,
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
@@ -495,65 +664,26 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
             transform: `translateY(${phoneTranslateY}px) scale(${phoneScale})`,
           }}
         >
-          <div
-            style={{
-              width: PHONE_W + 20,
-              height: PHONE_H + 20,
-              borderRadius: 48,
-              padding: 10,
-              background:
-                'linear-gradient(145deg, rgba(255,255,255,0.28) 0%, rgba(15,23,42,0.95) 45%, rgba(56,189,248,0.32) 100%)',
-              boxShadow: `0 36px 90px rgba(0, 0, 0, 0.78), 0 0 60px ${scene.accentColor}30`,
-              transform: `rotateY(${tiltDeg}deg)`,
-              position: 'relative',
-            }}
-          >
-            {/* Screen Viewport */}
+          <RealisticPhoneFrame accentColor={scene.accentColor} tiltDeg={tiltDeg}>
+            {/* Zoomable Screenshot + Pixel-Locked Overlays */}
             <div
               style={{
                 width: PHONE_W,
                 height: PHONE_H,
-                borderRadius: 38,
-                overflow: 'hidden',
                 position: 'relative',
-                backgroundColor: '#0B1120',
+                transform: `translate(${panX}px, ${panY}px) scale(${activeScale})`,
+                transformOrigin: 'center center',
               }}
             >
-              {/* Camera Punch-Hole */}
-              <div
+              <Img
+                src={staticFile(scene.image)}
                 style={{
-                  position: 'absolute',
-                  top: 12,
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  width: 14,
-                  height: 14,
-                  borderRadius: '50%',
-                  backgroundColor: '#020617',
-                  border: '2px solid rgba(148, 163, 184, 0.28)',
-                  zIndex: 30,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain',
+                  display: 'block',
                 }}
               />
-
-              {/* Zoomable Screenshot + Pixel-Locked Overlays */}
-              <div
-                style={{
-                  width: PHONE_W,
-                  height: PHONE_H,
-                  position: 'relative',
-                  transform: `translate(${panX}px, ${panY}px) scale(${activeScale})`,
-                  transformOrigin: 'center center',
-                }}
-              >
-                <Img
-                  src={staticFile(scene.image)}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    display: 'block',
-                  }}
-                />
 
                 {/* Animated Red Highlight Box */}
                 <div
@@ -624,8 +754,7 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
                   <PointerCursor pressed={isClicking} />
                 </div>
               </div>
-            </div>
-          </div>
+          </RealisticPhoneFrame>
         </div>
 
         {/* RIGHT STAGE: Title, 3D Glass Card & Kinetic Subtitles */}
