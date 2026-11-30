@@ -943,20 +943,15 @@ const Scene2LinuxDesktop: React.FC = () => {
 };
 
 /* ============================================================================
- * SCENE 3: Step 2 — Paste Script & Choose VIDEO Mode (401 frames)
+ * SCENE 3: Step 2 — Paste Script in AI Chat & Tap Send (401 frames)
  * ========================================================================== */
 const Scene3ScriptMode: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const cardEnter = spring({ frame, fps, config: { damping: 15 } });
-  const popupEnter = spring({
-    frame: Math.max(0, frame - 165),
-    fps,
-    config: { damping: 12, stiffness: 150 },
-  });
   const typedChars = Math.min(
     96,
-    Math.floor(interpolate(frame, [20, 140], [0, 96], { extrapolateRight: 'clamp' }))
+    Math.floor(interpolate(frame, [20, 250], [0, 96], { extrapolateRight: 'clamp' }))
   );
   const sampleScript =
     '=SCENE= TITLE: Intro & App Launch | VO: Namaste dosto! Aaj main aapko step by step dikhaunga...';
@@ -966,7 +961,7 @@ const Scene3ScriptMode: React.FC = () => {
       <StudioBackdrop accent="#22C55E" />
       <SceneBadge
         stepLabel="STEP 02"
-        title="Paste Script in AI Chat & Choose VIDEO Mode"
+        title="Paste Script in AI Chat & Tap Send"
         accent="#22C55E"
       />
 
@@ -985,7 +980,7 @@ const Scene3ScriptMode: React.FC = () => {
         <GlassCard
           style={{
             width: '100%',
-            padding: 38,
+            padding: 42,
             transform: `scale(${cardEnter})`,
             opacity: cardEnter,
             position: 'relative',
@@ -999,7 +994,7 @@ const Scene3ScriptMode: React.FC = () => {
               marginBottom: 24,
             }}
           >
-            <div style={{ fontSize: 26, fontWeight: 800, color: '#F8FAFC' }}>
+            <div style={{ fontSize: 28, fontWeight: 800, color: '#F8FAFC' }}>
               AI Chat — Paste ChatGPT / Gemini / Custom Script
             </div>
             <div
@@ -1018,15 +1013,15 @@ const Scene3ScriptMode: React.FC = () => {
 
           <div
             style={{
-              padding: 26,
+              padding: 30,
               borderRadius: 18,
               background: '#060B16',
               border: '1px solid rgba(148, 163, 184, 0.25)',
-              minHeight: 145,
-              fontSize: 24,
+              minHeight: 175,
+              fontSize: 26,
               color: '#E2E8F0',
               fontFamily: 'monospace',
-              lineHeight: 1.5,
+              lineHeight: 1.55,
             }}
           >
             {sampleScript.slice(0, typedChars)}
@@ -1035,89 +1030,36 @@ const Scene3ScriptMode: React.FC = () => {
 
           <div
             style={{
-              marginTop: 22,
+              marginTop: 26,
               display: 'flex',
               justifyContent: 'flex-end',
             }}
           >
             <div
               style={{
-                padding: '14px 36px',
+                padding: '16px 40px',
                 borderRadius: 16,
                 background: 'linear-gradient(90deg, #38BDF8, #6366F1)',
                 color: '#FFFFFF',
-                fontSize: 22,
+                fontSize: 24,
                 fontWeight: 800,
-              }}
-            >
-              Send ➤
-            </div>
-          </div>
-
-          {/* Smart Popup: CODE vs VIDEO */}
-          {frame >= 165 ? (
-            <div
-              style={{
-                marginTop: 28,
-                padding: 28,
-                borderRadius: 22,
-                background: 'rgba(15, 23, 42, 0.96)',
-                border: '2px solid rgba(34, 197, 94, 0.55)',
-                transform: `scale(${popupEnter})`,
-                opacity: popupEnter,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
+                boxShadow: '0 0 28px rgba(56, 189, 248, 0.4)',
                 position: 'relative',
               }}
             >
-              <div>
-                <div style={{ fontSize: 24, fontWeight: 900, color: '#FFFFFF' }}>
-                  Smart Mode Detected!
-                </div>
-                <div style={{ fontSize: 18, color: '#94A3B8', marginTop: 4 }}>
-                  Choose how NH Antigravity should process your prompt:
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: 20, position: 'relative' }}>
-                <div
-                  style={{
-                    padding: '16px 34px',
-                    borderRadius: 16,
-                    background: '#1E293B',
-                    color: '#94A3B8',
-                    fontSize: 22,
-                    fontWeight: 800,
-                  }}
-                >
-                  &lt;/&gt; CODE
-                </div>
-                <div
-                  style={{
-                    padding: '16px 38px',
-                    borderRadius: 16,
-                    background: 'linear-gradient(90deg, #22C55E, #16A34A)',
-                    color: '#FFFFFF',
-                    fontSize: 22,
-                    fontWeight: 900,
-                    boxShadow: '0 0 32px rgba(34, 197, 94, 0.55)',
-                  }}
-                >
-                  🎬 VIDEO
-                </div>
-                <ClickTarget x="82%" y="50%" label="Tap VIDEO" delay={210} />
-              </div>
+              Send ➤
+              <ClickTarget x="50%" y="50%" label="Tap Send" delay={275} />
             </div>
-          ) : null}
+          </div>
         </GlassCard>
       </div>
 
       <KineticSubtitles
         chunks={[
-          { text: 'ChatGPT ya Gemini ki script paste karein', highlight: 'script' },
-          { text: 'Seedha AI Chat mein Send tap karein', highlight: 'Send' },
-          { text: 'Smart popup aayega: CODE ya VIDEO', highlight: 'VIDEO' },
-          { text: 'Bas VIDEO button par click kijiye!', highlight: 'click' },
+          { text: 'Step 2: Paste script & choose video mode', highlight: 'script' },
+          { text: 'ChatGPT, Gemini ya khud ki script', highlight: 'ChatGPT' },
+          { text: 'Seedha AI chat mein paste kijiye', highlight: 'paste' },
+          { text: 'Aur Send button par tap kijiye!', highlight: 'Send' },
         ]}
       />
     </AbsoluteFill>
@@ -1125,9 +1067,108 @@ const Scene3ScriptMode: React.FC = () => {
 };
 
 /* ============================================================================
- * SCENE 4: Step 3 — 1-Tap Video Workspace Setup (185 frames)
+ * SCENE 4: Step 2B — Smart Mode Popup: CODE vs VIDEO (185 frames)
  * ========================================================================== */
-const Scene4WorkspaceSetup: React.FC = () => {
+const Scene4SmartPopup: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const popupEnter = spring({
+    frame,
+    fps,
+    config: { damping: 12, stiffness: 150 },
+  });
+
+  return (
+    <AbsoluteFill>
+      <StudioBackdrop accent="#22C55E" />
+      <SceneBadge
+        stepLabel="STEP 02"
+        title="Smart Mode Popup → Tap VIDEO Button"
+        accent="#22C55E"
+      />
+
+      <div
+        style={{
+          position: 'absolute',
+          top: 185,
+          left: 200,
+          right: 200,
+          bottom: 170,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <GlassCard
+          style={{
+            width: '100%',
+            padding: 48,
+            border: '2px solid rgba(34, 197, 94, 0.55)',
+            transform: `scale(${popupEnter})`,
+            opacity: popupEnter,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 34,
+            textAlign: 'center',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 38, fontWeight: 900, color: '#FFFFFF' }}>
+              Smart Mode Detected!
+            </div>
+            <div style={{ fontSize: 22, color: '#94A3B8', marginTop: 10 }}>
+              Choose how NH Antigravity should process your prompt:
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 36, position: 'relative' }}>
+            <div
+              style={{
+                padding: '22px 48px',
+                borderRadius: 18,
+                background: '#1E293B',
+                border: '1px solid rgba(148, 163, 184, 0.3)',
+                color: '#94A3B8',
+                fontSize: 28,
+                fontWeight: 800,
+              }}
+            >
+              &lt;/&gt; CODE
+            </div>
+            <div
+              style={{
+                padding: '22px 54px',
+                borderRadius: 18,
+                background: 'linear-gradient(90deg, #22C55E, #16A34A)',
+                color: '#FFFFFF',
+                fontSize: 28,
+                fontWeight: 900,
+                boxShadow: '0 0 36px rgba(34, 197, 94, 0.6)',
+                position: 'relative',
+              }}
+            >
+              🎬 VIDEO
+              <ClickTarget x="50%" y="50%" label="Tap VIDEO" delay={75} />
+            </div>
+          </div>
+        </GlassCard>
+      </div>
+
+      <KineticSubtitles
+        chunks={[
+          { text: 'Turant screen par smart popup aayega', highlight: 'popup' },
+          { text: 'CODE ya VIDEO? Bas VIDEO click kijiye!', highlight: 'VIDEO' },
+        ]}
+      />
+    </AbsoluteFill>
+  );
+};
+
+/* ============================================================================
+ * SCENE 5: Step 3 — 1-Tap Video Workspace Setup (555 frames)
+ * ========================================================================== */
+const Scene5WorkspaceSetup: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const modalPop = spring({ frame, fps, config: { damping: 14, stiffness: 150 } });
@@ -1193,16 +1234,18 @@ const Scene4WorkspaceSetup: React.FC = () => {
                 fontSize: 21,
                 fontWeight: 900,
                 boxShadow: '0 0 28px rgba(250, 204, 21, 0.45)',
+                position: 'relative',
               }}
             >
               ⚡ 1-Tap Create Workspace
+              <ClickTarget x="50%" y="50%" label="1-Tap Setup" delay={140} />
             </div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
             {files.map((file, idx) => {
               const s = spring({
-                frame: Math.max(0, frame - (35 + idx * 18)),
+                frame: Math.max(0, frame - (190 + idx * 50)),
                 fps,
                 config: { damping: 14, stiffness: 170 },
               });
@@ -1232,8 +1275,10 @@ const Scene4WorkspaceSetup: React.FC = () => {
 
       <KineticSubtitles
         chunks={[
-          { text: '1-Tap Create Workspace par tap karein', highlight: '1-Tap' },
-          { text: 'Complete Remotion setup auto-ready!', highlight: 'Remotion' },
+          { text: 'Step 3: Tap Video Workspace Setup', highlight: 'Workspace' },
+          { text: '1-Tap Create Workspace ka option dikhega', highlight: '1-Tap' },
+          { text: 'Complete Remotion workspace auto-set', highlight: 'Remotion' },
+          { text: 'Bina kisi manual coding ya setup ke!', highlight: 'coding' },
         ]}
       />
     </AbsoluteFill>
@@ -1241,9 +1286,9 @@ const Scene4WorkspaceSetup: React.FC = () => {
 };
 
 /* ============================================================================
- * SCENE 5: Step 4 — Scene-by-Scene Voice Copy & Upload (555 frames)
+ * SCENE 6: Step 4 — Scene-by-Scene Voice Copy & Upload (578 frames)
  * ========================================================================== */
-const Scene5VoiceUpload: React.FC = () => {
+const Scene6VoiceUpload: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -1405,9 +1450,9 @@ const Scene5VoiceUpload: React.FC = () => {
 };
 
 /* ============================================================================
- * SCENE 6: Step 5 — Photos, Free AI Images & Click Marker (578 frames)
+ * SCENE 7: Step 5 — Photos, Free AI Images & Click Marker (675 frames)
  * ========================================================================== */
-const Scene6MediaAndMarker: React.FC = () => {
+const Scene7MediaAndMarker: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const enter = spring({ frame, fps, config: { damping: 14 } });
@@ -1525,7 +1570,7 @@ const Scene6MediaAndMarker: React.FC = () => {
             >
               Export Video
             </div>
-            <ClickTarget x="50%" y="50%" label="Exact Target" delay={70} />
+            <ClickTarget x="50%" y="50%" label="Exact Target" delay={420} />
           </div>
         </GlassCard>
       </div>
@@ -1542,9 +1587,9 @@ const Scene6MediaAndMarker: React.FC = () => {
 };
 
 /* ============================================================================
- * SCENE 7: Step 6 — AI Builds Motion Graphics Code (675 frames)
+ * SCENE 8: Step 6 — AI Builds Motion Graphics Code (607 frames)
  * ========================================================================== */
-const Scene7AICodeBuild: React.FC = () => {
+const Scene8AICodeBuild: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const syncProgress = Math.min(
@@ -1673,224 +1718,225 @@ const Scene7AICodeBuild: React.FC = () => {
 };
 
 /* ============================================================================
- * SCENE 8: Step 7 — 1-Tap Free Cloud Render (607 frames)
+ * SCENE 9: Step 7 — Free Cloud Render & Final 1080p MP4 Playback (706 frames)
  * ========================================================================== */
-const Scene8CloudRender: React.FC = () => {
+const Scene9CloudRenderAndMP4: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const enter = spring({ frame, fps, config: { damping: 14 } });
 
-  return (
-    <AbsoluteFill>
-      <StudioBackdrop accent="#38BDF8" />
-      <SceneBadge
-        stepLabel="STEP 07"
-        title="Side Menu → 1-Tap Free Cloud Render"
-        accent="#38BDF8"
-      />
-
-      <div
-        style={{
-          position: 'absolute',
-          top: 185,
-          left: 160,
-          right: 160,
-          bottom: 170,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          transform: `scale(${enter})`,
-          opacity: enter,
-        }}
-      >
-        <GlassCard style={{ width: '100%', padding: 40, position: 'relative' }}>
-          <div style={{ fontSize: 30, fontWeight: 900, color: '#FFFFFF', marginBottom: 24 }}>
-            ☁️ Remotion Cloud Render (GitHub Free Server)
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 30 }}>
-            <div
-              style={{
-                padding: 26,
-                borderRadius: 20,
-                background: 'rgba(56, 189, 248, 0.16)',
-                border: '2px solid #38BDF8',
-              }}
-            >
-              <div style={{ fontSize: 26, fontWeight: 900, color: '#38BDF8' }}>
-                16:9 YouTube
-              </div>
-              <div style={{ fontSize: 18, color: '#CBD5E1', marginTop: 6 }}>
-                1920x1080 Full HD Landscape
-              </div>
-            </div>
-
-            <div
-              style={{
-                padding: 26,
-                borderRadius: 20,
-                background: 'rgba(30, 41, 59, 0.65)',
-                border: '1px solid rgba(148, 163, 184, 0.3)',
-              }}
-            >
-              <div style={{ fontSize: 26, fontWeight: 900, color: '#E2E8F0' }}>
-                9:16 Shorts / Reels
-              </div>
-              <div style={{ fontSize: 18, color: '#94A3B8', marginTop: 6 }}>
-                1080x1920 Vertical Social
-              </div>
-            </div>
-          </div>
-
-          <div
-            style={{
-              padding: '22px 34px',
-              borderRadius: 18,
-              background: 'linear-gradient(90deg, #22C55E, #10B981)',
-              color: '#FFFFFF',
-              fontSize: 26,
-              fontWeight: 900,
-              textAlign: 'center',
-              boxShadow: '0 0 36px rgba(34, 197, 94, 0.45)',
-              position: 'relative',
-            }}
-          >
-            ▶ Start Free Cloud Render
-            <ClickTarget x="50%" y="50%" label="1-Tap Render" delay={150} />
-          </div>
-        </GlassCard>
-      </div>
-
-      <KineticSubtitles
-        chunks={[
-          { text: 'Side menu se Remotion Cloud Render', highlight: 'Cloud' },
-          { text: '16:9 YouTube ya 9:16 Shorts choose karein', highlight: '16:9' },
-          { text: 'Start Free Cloud Render par tap karein', highlight: 'Free' },
-        ]}
-      />
-    </AbsoluteFill>
-  );
-};
-
-/* ============================================================================
- * SCENE 9: Step 8 — 1080p MP4 Render & Phone Playback (706 frames)
- * ========================================================================== */
-const Scene9MP4Playback: React.FC = () => {
-  const frame = useCurrentFrame();
+  const phase1Opacity = interpolate(frame, [315, 340], [1, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const phase2Opacity = interpolate(frame, [325, 355], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
   const buildPct = Math.min(
     100,
-    Math.round(interpolate(frame, [20, 260], [0, 100], { extrapolateRight: 'clamp' }))
+    Math.round(
+      interpolate(frame, [350, 570], [0, 100], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      })
+    )
   );
 
   return (
     <AbsoluteFill>
-      <StudioBackdrop accent="#22C55E" />
+      <StudioBackdrop accent={frame < 330 ? '#38BDF8' : '#22C55E'} />
       <SceneBadge
-        stepLabel="FINAL MP4"
-        title="1080p Cloud Render Complete → Instant Phone Play"
-        accent="#22C55E"
+        stepLabel="STEP 07"
+        title={
+          frame < 330
+            ? 'Side Menu → 1-Tap Free Cloud Render'
+            : '1080p Cloud Render Complete → Instant Phone Play'
+        }
+        accent={frame < 330 ? '#38BDF8' : '#22C55E'}
       />
 
-      <div
-        style={{
-          position: 'absolute',
-          top: 175,
-          left: 96,
-          right: 96,
-          bottom: 165,
-          display: 'grid',
-          gridTemplateColumns: '1fr 0.9fr',
-          gap: 44,
-          alignItems: 'center',
-        }}
-      >
-        <GlassCard style={{ padding: 34, display: 'flex', flexDirection: 'column', gap: 22 }}>
-          <div style={{ fontSize: 26, fontWeight: 900, color: '#FFFFFF' }}>
-            GitHub Actions Cloud Server
-          </div>
-          <div>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                fontSize: 20,
-                color: '#E2E8F0',
-                marginBottom: 10,
-              }}
-            >
-              <span>Rendering out/video.mp4 (1080p)</span>
-              <b style={{ color: '#22C55E' }}>{buildPct}%</b>
+      {/* Phase 1: Cloud Render Selector & Start Button */}
+      {phase1Opacity > 0 ? (
+        <div
+          style={{
+            position: 'absolute',
+            top: 185,
+            left: 160,
+            right: 160,
+            bottom: 170,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transform: `scale(${enter})`,
+            opacity: enter * phase1Opacity,
+          }}
+        >
+          <GlassCard style={{ width: '100%', padding: 40, position: 'relative' }}>
+            <div style={{ fontSize: 30, fontWeight: 900, color: '#FFFFFF', marginBottom: 24 }}>
+              ☁️ Remotion Cloud Render (GitHub Free Server)
             </div>
-            <div style={{ height: 18, borderRadius: 999, background: '#1E293B', overflow: 'hidden' }}>
-              <div
-                style={{
-                  width: `${buildPct}%`,
-                  height: '100%',
-                  background: 'linear-gradient(90deg, #38BDF8, #22C55E)',
-                }}
-              />
-            </div>
-          </div>
-          <div
-            style={{
-              padding: 20,
-              borderRadius: 16,
-              background: '#060B16',
-              border: '1px solid rgba(34, 197, 94, 0.45)',
-              color: '#4ADE80',
-              fontSize: 20,
-              fontWeight: 700,
-            }}
-          >
-            {buildPct === 100
-              ? '✓ Render Complete! Ready on Android Phone'
-              : '⏳ Encoding H.264 + AAC Audio...'}
-          </div>
-        </GlassCard>
 
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <PhoneFrame rotateY={-8} width={350} height={650}>
-            <div
-              style={{
-                height: '100%',
-                padding: 20,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                gap: 18,
-                background: '#040812',
-              }}
-            >
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 30 }}>
               <div
                 style={{
-                  height: 220,
-                  borderRadius: 18,
-                  background: 'linear-gradient(135deg, #172554, #312E81)',
+                  padding: 26,
+                  borderRadius: 20,
+                  background: 'rgba(56, 189, 248, 0.16)',
                   border: '2px solid #38BDF8',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
                 }}
               >
-                <div style={{ fontSize: 44 }}>▶</div>
-                <div style={{ fontSize: 18, fontWeight: 800, color: '#FFFFFF', marginTop: 8 }}>
-                  video.mp4 • 1080p
+                <div style={{ fontSize: 26, fontWeight: 900, color: '#38BDF8' }}>
+                  16:9 YouTube
+                </div>
+                <div style={{ fontSize: 18, color: '#CBD5E1', marginTop: 6 }}>
+                  1920x1080 Full HD Landscape
                 </div>
               </div>
-              <div style={{ fontSize: 17, color: '#22C55E', fontWeight: 800, textAlign: 'center' }}>
-                Playing Directly on Android!
+
+              <div
+                style={{
+                  padding: 26,
+                  borderRadius: 20,
+                  background: 'rgba(30, 41, 59, 0.65)',
+                  border: '1px solid rgba(148, 163, 184, 0.3)',
+                }}
+              >
+                <div style={{ fontSize: 26, fontWeight: 900, color: '#E2E8F0' }}>
+                  9:16 Shorts / Reels
+                </div>
+                <div style={{ fontSize: 18, color: '#94A3B8', marginTop: 6 }}>
+                  1080x1920 Vertical Social
+                </div>
               </div>
             </div>
-          </PhoneFrame>
+
+            <div
+              style={{
+                padding: '22px 34px',
+                borderRadius: 18,
+                background: 'linear-gradient(90deg, #22C55E, #10B981)',
+                color: '#FFFFFF',
+                fontSize: 26,
+                fontWeight: 900,
+                textAlign: 'center',
+                boxShadow: '0 0 36px rgba(34, 197, 94, 0.45)',
+                position: 'relative',
+              }}
+            >
+              ▶ Start Free Cloud Render
+              <ClickTarget x="50%" y="50%" label="1-Tap Render" delay={210} />
+            </div>
+          </GlassCard>
         </div>
-      </div>
+      ) : null}
+
+      {/* Phase 2: GitHub Actions 1080p Render & Instant Phone Playback */}
+      {phase2Opacity > 0 ? (
+        <div
+          style={{
+            position: 'absolute',
+            top: 175,
+            left: 96,
+            right: 96,
+            bottom: 165,
+            display: 'grid',
+            gridTemplateColumns: '1fr 0.9fr',
+            gap: 44,
+            alignItems: 'center',
+            opacity: phase2Opacity,
+          }}
+        >
+          <GlassCard style={{ padding: 34, display: 'flex', flexDirection: 'column', gap: 22 }}>
+            <div style={{ fontSize: 26, fontWeight: 900, color: '#FFFFFF' }}>
+              GitHub Actions Cloud Server
+            </div>
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  fontSize: 20,
+                  color: '#E2E8F0',
+                  marginBottom: 10,
+                }}
+              >
+                <span>Rendering out/video.mp4 (1080p)</span>
+                <b style={{ color: '#22C55E' }}>{buildPct}%</b>
+              </div>
+              <div style={{ height: 18, borderRadius: 999, background: '#1E293B', overflow: 'hidden' }}>
+                <div
+                  style={{
+                    width: `${buildPct}%`,
+                    height: '100%',
+                    background: 'linear-gradient(90deg, #38BDF8, #22C55E)',
+                  }}
+                />
+              </div>
+            </div>
+            <div
+              style={{
+                padding: 20,
+                borderRadius: 16,
+                background: '#060B16',
+                border: '1px solid rgba(34, 197, 94, 0.45)',
+                color: '#4ADE80',
+                fontSize: 20,
+                fontWeight: 700,
+              }}
+            >
+              {buildPct === 100
+                ? '✓ Render Complete! Ready on Android Phone'
+                : '⏳ Encoding H.264 + AAC Audio...'}
+            </div>
+          </GlassCard>
+
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <PhoneFrame rotateY={-8} width={350} height={650}>
+              <div
+                style={{
+                  height: '100%',
+                  padding: 20,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+                  gap: 18,
+                  background: '#040812',
+                }}
+              >
+                <div
+                  style={{
+                    height: 220,
+                    borderRadius: 18,
+                    background: 'linear-gradient(135deg, #172554, #312E81)',
+                    border: '2px solid #38BDF8',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <div style={{ fontSize: 44 }}>▶</div>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: '#FFFFFF', marginTop: 8 }}>
+                    video.mp4 • 1080p
+                  </div>
+                </div>
+                <div style={{ fontSize: 17, color: '#22C55E', fontWeight: 800, textAlign: 'center' }}>
+                  Playing Directly on Android!
+                </div>
+              </div>
+            </PhoneFrame>
+          </div>
+        </div>
+      ) : null}
 
       <KineticSubtitles
         chunks={[
-          { text: 'GitHub ke free cloud server par', highlight: 'GitHub' },
-          { text: 'Kuch hi minute mein 1080p MP4 ready', highlight: '1080p' },
-          { text: 'Seedha aapke phone mein play hoga!', highlight: 'phone' },
+          { text: 'Side menu se Remotion Cloud Render open karein', highlight: 'Cloud' },
+          { text: '16:9 YouTube ya 9:16 Shorts choose karein', highlight: '16:9' },
+          { text: 'Start Free Cloud Render par tap karein', highlight: 'Free' },
+          { text: 'GitHub server se 1080p MP4 render complete', highlight: '1080p' },
+          { text: 'Seedha aapke phone mein play ho jayega!', highlight: 'phone' },
         ]}
       />
     </AbsoluteFill>
@@ -1965,12 +2011,12 @@ export const MainVideo: React.FC = () => {
     { audio: 'scene_1.mp3', duration: SCENE_DURATIONS[0], component: <Scene1Intro /> },
     { audio: 'scene_2.mp3', duration: SCENE_DURATIONS[1], component: <Scene2LinuxDesktop /> },
     { audio: 'scene_3.mp3', duration: SCENE_DURATIONS[2], component: <Scene3ScriptMode /> },
-    { audio: 'scene_4.mp3', duration: SCENE_DURATIONS[3], component: <Scene4WorkspaceSetup /> },
-    { audio: 'scene_5.mp3', duration: SCENE_DURATIONS[4], component: <Scene5VoiceUpload /> },
-    { audio: 'scene_6.mp3', duration: SCENE_DURATIONS[5], component: <Scene6MediaAndMarker /> },
-    { audio: 'scene_7.mp3', duration: SCENE_DURATIONS[6], component: <Scene7AICodeBuild /> },
-    { audio: 'scene_8.mp3', duration: SCENE_DURATIONS[7], component: <Scene8CloudRender /> },
-    { audio: 'scene_9.mp3', duration: SCENE_DURATIONS[8], component: <Scene9MP4Playback /> },
+    { audio: 'scene_4.mp3', duration: SCENE_DURATIONS[3], component: <Scene4SmartPopup /> },
+    { audio: 'scene_5.mp3', duration: SCENE_DURATIONS[4], component: <Scene5WorkspaceSetup /> },
+    { audio: 'scene_6.mp3', duration: SCENE_DURATIONS[5], component: <Scene6VoiceUpload /> },
+    { audio: 'scene_7.mp3', duration: SCENE_DURATIONS[6], component: <Scene7MediaAndMarker /> },
+    { audio: 'scene_8.mp3', duration: SCENE_DURATIONS[7], component: <Scene8AICodeBuild /> },
+    { audio: 'scene_9.mp3', duration: SCENE_DURATIONS[8], component: <Scene9CloudRenderAndMP4 /> },
     { audio: 'scene_10.mp3', duration: SCENE_DURATIONS[9], component: <Scene10Outro /> },
   ];
 
