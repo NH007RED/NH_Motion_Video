@@ -11,6 +11,20 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
+import {
+  AntigravityLogoIcon,
+  CheckBoltIcon,
+  CloudPlayIcon,
+  CrosshairIcon,
+  FilmStudioIcon,
+  LikeThumbIcon,
+  MicWaveIcon,
+  SceneStepIcon,
+  ShareNodesIcon,
+  SparklesIcon,
+  SubscribeBellIcon,
+  TapIcon,
+} from './Icons';
 
 interface ClickMarker {
   centerX: number;
@@ -180,10 +194,16 @@ export const SCENES: SceneConfig[] = [
   },
 ];
 
-export const TOTAL_DURATION_IN_FRAMES = SCENES.reduce(
+export const INTRO_DURATION_IN_FRAMES = 90; // 3.0s @ 30fps
+export const OUTRO_DURATION_IN_FRAMES = 135; // 4.5s @ 30fps
+
+const SCENES_DURATION_IN_FRAMES = SCENES.reduce(
   (acc, scene) => acc + scene.durationInFrames,
   0
 );
+
+export const TOTAL_DURATION_IN_FRAMES =
+  INTRO_DURATION_IN_FRAMES + SCENES_DURATION_IN_FRAMES + OUTRO_DURATION_IN_FRAMES;
 
 interface CaptionChunk {
   text: string;
@@ -219,6 +239,76 @@ const buildCaptionChunks = (vo: string, audioFrames: number): CaptionChunk[] => 
 
 const clamp = (val: number, min: number, max: number): number =>
   Math.min(Math.max(val, min), max);
+
+const PARTICLES = Array.from({ length: 18 }, (_, i) => ({
+  id: i,
+  baseX: ((i * 137.5) % 92) + 4,
+  baseY: ((i * 73.1) % 88) + 6,
+  size: 4 + (i % 4) * 2.5,
+  speedX: (i % 2 === 0 ? 1 : -1) * (0.015 + (i % 5) * 0.006),
+  speedY: 0.02 + (i % 4) * 0.008,
+  phase: i * 1.1,
+}));
+
+const AmbientParticles: React.FC<{
+  frame: number;
+  accentColor: string;
+  opacityScale?: number;
+}> = ({ frame, accentColor, opacityScale = 1 }) => (
+  <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
+    {PARTICLES.map((p) => {
+      const driftX = Math.sin(frame * p.speedX + p.phase) * 24;
+      const driftY = Math.cos(frame * p.speedY + p.phase) * 28;
+      const pulse = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(frame * 0.06 + p.phase));
+      return (
+        <div
+          key={p.id}
+          style={{
+            position: 'absolute',
+            left: `${p.baseX}%`,
+            top: `${p.baseY}%`,
+            width: p.size,
+            height: p.size,
+            borderRadius: '50%',
+            backgroundColor: p.id % 3 === 0 ? '#FFFFFF' : accentColor,
+            opacity: pulse * opacityScale,
+            boxShadow: `0 0 ${p.size * 2.5}px ${accentColor}`,
+            transform: `translate(${driftX}px, ${driftY}px)`,
+          }}
+        />
+      );
+    })}
+  </AbsoluteFill>
+);
+
+const StageCornerBrackets: React.FC<{
+  accentColor: string;
+  pulseScale: number;
+}> = ({ accentColor, pulseScale }) => {
+  const cornerStyle: React.CSSProperties = {
+    position: 'absolute',
+    width: 26,
+    height: 26,
+    borderColor: `${accentColor}88`,
+    borderStyle: 'solid',
+    pointerEvents: 'none',
+  };
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: -18,
+        transform: `scale(${pulseScale})`,
+        pointerEvents: 'none',
+      }}
+    >
+      <div style={{ ...cornerStyle, top: 0, left: 0, borderWidth: '2.5px 0 0 2.5px', borderTopLeftRadius: 10 }} />
+      <div style={{ ...cornerStyle, top: 0, right: 0, borderWidth: '2.5px 2.5px 0 0', borderTopRightRadius: 10 }} />
+      <div style={{ ...cornerStyle, bottom: 0, left: 0, borderWidth: '0 0 2.5px 2.5px', borderBottomLeftRadius: 10 }} />
+      <div style={{ ...cornerStyle, bottom: 0, right: 0, borderWidth: '0 2.5px 2.5px 0', borderBottomRightRadius: 10 }} />
+    </div>
+  );
+};
 
 const PointerCursor: React.FC<{ pressed: boolean }> = ({ pressed }) => (
   <svg
@@ -662,6 +752,13 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
         }}
       />
 
+      {/* Deterministic Floating Particle Field */}
+      <AmbientParticles
+        frame={frame}
+        accentColor={scene.accentColor}
+        opacityScale={0.65}
+      />
+
       {/* Main 2-Column Studio Stage */}
       <AbsoluteFill
         style={{
@@ -680,11 +777,30 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
             justifyContent: 'center',
             alignItems: 'center',
             perspective: 1400,
+            position: 'relative',
             zIndex: 20,
             transform: `translate(${panX}px, ${panY + phoneTranslateY}px) scale(${phoneScale * activeScale})`,
             transformOrigin: 'center center',
           }}
         >
+          {/* Dynamic Radial Spotlight Behind Phone */}
+          <div
+            style={{
+              position: 'absolute',
+              width: PHONE_W + 160,
+              height: PHONE_H + 120,
+              borderRadius: '50%',
+              background: `radial-gradient(circle, ${scene.accentColor}30 0%, transparent 68%)`,
+              transform: `scale(${1 + Math.sin(clickSyncPop * Math.PI) * 0.12})`,
+              pointerEvents: 'none',
+            }}
+          />
+
+          <StageCornerBrackets
+            accentColor={scene.accentColor}
+            pulseScale={1 + Math.sin(clickSyncPop * Math.PI) * 0.03}
+          />
+
           <RealisticPhoneFrame accentColor={scene.accentColor} tiltDeg={tiltDeg}>
             {/* Standard 1:1 Screenshot + Pixel-Locked Overlays */}
             <div
@@ -788,7 +904,7 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
             paddingBottom: 38,
           }}
         >
-          {/* Animated Step Pill */}
+          {/* Animated Step Pill with Custom Feature Icon */}
           <div
             style={{
               display: 'flex',
@@ -798,6 +914,25 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
               transform: `translateX(${interpolate(titleSpring, [0, 1], [-32, 0])}px)`,
             }}
           >
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 46,
+                height: 46,
+                borderRadius: 14,
+                background: `linear-gradient(135deg, ${scene.accentColor}33 0%, rgba(15, 23, 42, 0.9) 100%)`,
+                border: `1.5px solid ${scene.accentColor}88`,
+                boxShadow: `0 0 22px ${scene.accentColor}38`,
+              }}
+            >
+              <SceneStepIcon
+                sceneId={scene.id}
+                size={24}
+                color={scene.accentColor}
+              />
+            </div>
             <div
               style={{
                 display: 'inline-flex',
@@ -828,10 +963,14 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
             </div>
             <span
               style={{
-                fontSize: 21,
+                fontSize: 20,
                 fontWeight: 700,
                 color: '#94A3B8',
                 letterSpacing: 1,
+                padding: '6px 14px',
+                borderRadius: 999,
+                backgroundColor: 'rgba(15, 23, 42, 0.65)',
+                border: '1px solid rgba(148, 163, 184, 0.2)',
               }}
             >
               SCENE {String(scene.id).padStart(2, '0')} / {SCENES.length}
@@ -908,6 +1047,21 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
               }}
             />
 
+            {/* Subtle Diagonal Glass Shimmer Sweep */}
+            <div
+              style={{
+                position: 'absolute',
+                top: -40,
+                bottom: -40,
+                width: 140,
+                left: `${interpolate(frame % 150, [0, 150], [-25, 125])}%`,
+                background:
+                  'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.06) 50%, transparent 100%)',
+                transform: 'skewX(-18deg)',
+                pointerEvents: 'none',
+              }}
+            />
+
             <div
               style={{
                 display: 'flex',
@@ -915,13 +1069,13 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
                 alignItems: 'center',
               }}
             >
-              {/* Click-Synced Target Badge */}
+              {/* Click-Synced Target Badge with Crosshair Icon */}
               <div
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 10,
-                  padding: '6px 14px',
+                  padding: '6px 16px',
                   borderRadius: 10,
                   backgroundColor:
                     frame >= clickFrame
@@ -938,13 +1092,11 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
                       : 'none',
                 }}
               >
-                <span
+                <CrosshairIcon
+                  size={18}
+                  color="#FF2D55"
                   style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                    backgroundColor: '#FF2D55',
-                    transform: `scale(${1 + Math.sin(frame * 0.22) * 0.25})`,
+                    transform: `rotate(${frame * 1.5}deg) scale(${1 + Math.sin(frame * 0.22) * 0.12})`,
                   }}
                 />
                 TARGET: {scene.targetLabel}
@@ -1017,61 +1169,69 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
             </p>
           </div>
 
-          {/* Animated Action Beat Strip */}
+          {/* Animated Action Beat Strip with Custom SVG Icons */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 14,
+              gap: 10,
               opacity: cardSpring,
               transform: `translateY(${interpolate(cardSpring, [0, 1], [18, 0])}px)`,
             }}
           >
-            {['01 • LOCATE', '02 • TAP TARGET', '03 • SYNCED'].map(
+            {(['01 • LOCATE', '02 • TAP TARGET', '03 • SYNCED'] as const).map(
               (beatLabel, bIdx) => {
                 const isDoneOrActive = bIdx <= activeBeatIdx;
                 const isCurrent = bIdx === activeBeatIdx;
+                const iconColor = isDoneOrActive ? scene.accentColor : '#64748B';
                 return (
-                  <div
-                    key={beatLabel}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      padding: '8px 16px',
-                      borderRadius: 999,
-                      fontSize: 15,
-                      fontWeight: 700,
-                      letterSpacing: 0.9,
-                      backgroundColor: isCurrent
-                        ? `${scene.accentColor}26`
-                        : 'rgba(15, 23, 42, 0.72)',
-                      border: `1px solid ${
-                        isCurrent
-                          ? scene.accentColor
-                          : isDoneOrActive
-                            ? 'rgba(255, 255, 255, 0.25)'
-                            : 'rgba(255, 255, 255, 0.1)'
-                      }`,
-                      color: isDoneOrActive ? '#F8FAFC' : '#64748B',
-                      transform: `scale(${isCurrent ? 1.04 : 1})`,
-                      boxShadow: isCurrent
-                        ? `0 0 18px ${scene.accentColor}30`
-                        : 'none',
-                    }}
-                  >
-                    <span
+                  <React.Fragment key={beatLabel}>
+                    <div
                       style={{
-                        width: 7,
-                        height: 7,
-                        borderRadius: '50%',
-                        backgroundColor: isDoneOrActive
-                          ? scene.accentColor
-                          : '#475569',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        padding: '9px 18px',
+                        borderRadius: 999,
+                        fontSize: 15,
+                        fontWeight: 700,
+                        letterSpacing: 0.9,
+                        backgroundColor: isCurrent
+                          ? `${scene.accentColor}26`
+                          : 'rgba(15, 23, 42, 0.72)',
+                        border: `1.5px solid ${
+                          isCurrent
+                            ? scene.accentColor
+                            : isDoneOrActive
+                              ? 'rgba(255, 255, 255, 0.25)'
+                              : 'rgba(255, 255, 255, 0.1)'
+                        }`,
+                        color: isDoneOrActive ? '#F8FAFC' : '#64748B',
+                        transform: `scale(${isCurrent ? 1.05 : 1})`,
+                        boxShadow: isCurrent
+                          ? `0 0 20px ${scene.accentColor}38`
+                          : 'none',
                       }}
-                    />
-                    {beatLabel}
-                  </div>
+                    >
+                      {bIdx === 0 && <CrosshairIcon size={15} color={iconColor} />}
+                      {bIdx === 1 && <TapIcon size={15} color={iconColor} />}
+                      {bIdx === 2 && <CheckBoltIcon size={15} color={iconColor} />}
+                      {beatLabel}
+                    </div>
+                    {bIdx < 2 && (
+                      <div
+                        style={{
+                          width: 24,
+                          height: 2,
+                          borderRadius: 2,
+                          backgroundColor:
+                            bIdx < activeBeatIdx
+                              ? scene.accentColor
+                              : 'rgba(148, 163, 184, 0.22)',
+                        }}
+                      />
+                    )}
+                  </React.Fragment>
                 );
               }
             )}
@@ -1133,6 +1293,603 @@ const SceneView: React.FC<{ scene: SceneConfig; sceneIndex: number }> = ({
   );
 };
 
+const IntroView: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  const enterOpacity = interpolate(frame, [0, 10], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const exitOpacity = interpolate(
+    frame,
+    [INTRO_DURATION_IN_FRAMES - 12, INTRO_DURATION_IN_FRAMES],
+    [1, 0],
+    {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    }
+  );
+  const sceneOpacity = Math.min(enterOpacity, exitOpacity);
+
+  const badgeSpring = spring({
+    frame,
+    fps,
+    config: { damping: 15, stiffness: 130 },
+  });
+  const titleSpring = spring({
+    frame: Math.max(0, frame - 6),
+    fps,
+    config: { damping: 16, stiffness: 110, mass: 0.9 },
+  });
+  const subSpring = spring({
+    frame: Math.max(0, frame - 16),
+    fps,
+    config: { damping: 16, stiffness: 105 },
+  });
+  const chipsSpring = spring({
+    frame: Math.max(0, frame - 26),
+    fps,
+    config: { damping: 15, stiffness: 115 },
+  });
+
+  const glowPulse = 0.85 + 0.15 * Math.sin(frame * 0.12);
+  const exitScale = interpolate(
+    frame,
+    [INTRO_DURATION_IN_FRAMES - 12, INTRO_DURATION_IN_FRAMES],
+    [1, 1.04],
+    {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    }
+  );
+  const barWidth = interpolate(frame, [18, INTRO_DURATION_IN_FRAMES - 14], [0, 100], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  });
+
+  const features = [
+    { label: 'AI Script to Scenes', color: '#38BDF8' },
+    { label: 'In-App ElevenLabs Voice', color: '#818CF8' },
+    { label: 'Free 1080p Cloud Render', color: '#22C55E' },
+  ];
+
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: '#04070F',
+        opacity: sceneOpacity,
+        overflow: 'hidden',
+        fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
+      }}
+    >
+      {/* Ambient Radial Orbs */}
+      <div
+        style={{
+          position: 'absolute',
+          width: 780,
+          height: 780,
+          borderRadius: '50%',
+          top: -220,
+          left: -140,
+          background:
+            'radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(56,189,248,0) 70%)',
+          transform: `scale(${glowPulse})`,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          width: 760,
+          height: 760,
+          borderRadius: '50%',
+          bottom: -240,
+          right: -120,
+          background:
+            'radial-gradient(circle, rgba(99,102,241,0.24) 0%, rgba(99,102,241,0) 70%)',
+          transform: `scale(${glowPulse})`,
+        }}
+      />
+
+      {/* Subtle Tech Grid */}
+      <AbsoluteFill
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px)',
+          backgroundSize: '64px 64px',
+        }}
+      />
+
+      {/* Deterministic Floating Particles */}
+      <AmbientParticles frame={frame} accentColor="#38BDF8" opacityScale={0.85} />
+
+      {/* Center Hero Content */}
+      <AbsoluteFill
+        style={{
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: '0 140px',
+          transform: `scale(${exitScale})`,
+        }}
+      >
+        {/* Rotating Orbital Logo Emblem */}
+        <div
+          style={{
+            position: 'relative',
+            width: 96,
+            height: 96,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginBottom: 22,
+            opacity: badgeSpring,
+            transform: `scale(${interpolate(badgeSpring, [0, 1], [0.5, 1])})`,
+          }}
+        >
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: '50%',
+              border: '2px dashed rgba(56, 189, 248, 0.45)',
+              transform: `rotate(${frame * 1.8}deg)`,
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              inset: 10,
+              borderRadius: '50%',
+              background:
+                'radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, rgba(15, 23, 42, 0.9) 75%)',
+              boxShadow: '0 0 36px rgba(56, 189, 248, 0.4)',
+            }}
+          />
+          <AntigravityLogoIcon size={52} color="#38BDF8" secondaryColor="#EC4899" />
+        </div>
+
+        {/* Top Badge */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: '10px 24px',
+            borderRadius: 999,
+            backgroundColor: 'rgba(15, 23, 42, 0.85)',
+            border: '1.5px solid rgba(56, 189, 248, 0.55)',
+            boxShadow: '0 0 28px rgba(56, 189, 248, 0.25)',
+            marginBottom: 28,
+            opacity: badgeSpring,
+            transform: `translateY(${interpolate(badgeSpring, [0, 1], [-24, 0])}px) scale(${interpolate(badgeSpring, [0, 1], [0.9, 1])})`,
+          }}
+        >
+          <SparklesIcon size={20} color="#38BDF8" />
+          <span
+            style={{
+              fontSize: 20,
+              fontWeight: 800,
+              letterSpacing: 2.2,
+              color: '#BAE6FD',
+            }}
+          >
+            NH ANTIGRAVITY • COMPLETE GUIDE
+          </span>
+        </div>
+
+        {/* Hero Title */}
+        <div
+          style={{
+            textAlign: 'center',
+            opacity: titleSpring,
+            transform: `translateY(${interpolate(titleSpring, [0, 1], [40, 0])}px) scale(${interpolate(titleSpring, [0, 1], [0.94, 1])})`,
+          }}
+        >
+          <div
+            style={{
+              fontSize: 78,
+              fontWeight: 900,
+              lineHeight: 1.08,
+              letterSpacing: -1.5,
+              color: '#F8FAFC',
+              textShadow: '0 10px 36px rgba(0, 0, 0, 0.65)',
+            }}
+          >
+            Android Phone Se Pro
+          </div>
+          <div
+            style={{
+              fontSize: 84,
+              fontWeight: 900,
+              lineHeight: 1.12,
+              letterSpacing: -1.5,
+              background: 'linear-gradient(90deg, #38BDF8 0%, #818CF8 50%, #EC4899 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              marginTop: 6,
+            }}
+          >
+            Motion Graphics Video
+          </div>
+        </div>
+
+        {/* Subtitle */}
+        <div
+          style={{
+            marginTop: 26,
+            fontSize: 30,
+            fontWeight: 600,
+            color: '#CBD5E1',
+            textAlign: 'center',
+            maxWidth: 1050,
+            opacity: subSpring,
+            transform: `translateY(${interpolate(subSpring, [0, 1], [24, 0])}px)`,
+          }}
+        >
+          App Open se Final Full HD 1080p MP4 Render Tak — Step by Step
+        </div>
+
+        {/* Feature Chips with Custom SVG Icons */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 20,
+            marginTop: 42,
+            opacity: chipsSpring,
+            transform: `translateY(${interpolate(chipsSpring, [0, 1], [24, 0])}px)`,
+          }}
+        >
+          {features.map((feat, fIdx) => (
+            <div
+              key={feat.label}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                padding: '13px 24px',
+                borderRadius: 16,
+                backgroundColor: 'rgba(15, 23, 42, 0.82)',
+                border: `1.5px solid ${feat.color}77`,
+                boxShadow: `0 10px 28px rgba(0, 0, 0, 0.45), 0 0 20px ${feat.color}22`,
+                transform: `translateY(${Math.sin(frame * 0.1 + fIdx * 1.4) * 3}px)`,
+              }}
+            >
+              {fIdx === 0 && <SparklesIcon size={22} color={feat.color} />}
+              {fIdx === 1 && <MicWaveIcon size={22} color={feat.color} />}
+              {fIdx === 2 && <CloudPlayIcon size={22} color={feat.color} />}
+              <span
+                style={{
+                  fontSize: 20,
+                  fontWeight: 700,
+                  color: '#F1F5F9',
+                }}
+              >
+                {feat.label}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Animated Intro Loader Bar */}
+        <div
+          style={{
+            marginTop: 48,
+            width: 420,
+            height: 6,
+            borderRadius: 999,
+            backgroundColor: 'rgba(148, 163, 184, 0.2)',
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            style={{
+              width: `${barWidth}%`,
+              height: '100%',
+              borderRadius: 999,
+              background: 'linear-gradient(90deg, #38BDF8, #818CF8, #EC4899)',
+            }}
+          />
+        </div>
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
+const OutroView: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  const enterOpacity = interpolate(frame, [0, 12], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const exitOpacity = interpolate(
+    frame,
+    [OUTRO_DURATION_IN_FRAMES - 18, OUTRO_DURATION_IN_FRAMES],
+    [1, 0],
+    {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    }
+  );
+  const sceneOpacity = Math.min(enterOpacity, exitOpacity);
+
+  const badgeSpring = spring({
+    frame,
+    fps,
+    config: { damping: 15, stiffness: 125 },
+  });
+  const headlineSpring = spring({
+    frame: Math.max(0, frame - 8),
+    fps,
+    config: { damping: 16, stiffness: 110 },
+  });
+  const ctaSpring = spring({
+    frame: Math.max(0, frame - 20),
+    fps,
+    config: { damping: 14, stiffness: 115 },
+  });
+  const subButtonPulse = 1 + 0.035 * Math.sin(frame * 0.18);
+
+  const ctaItems = [
+    {
+      title: 'LIKE',
+      subtitle: 'Video Pasand Aaya?',
+      accent: '#38BDF8',
+    },
+    {
+      title: 'SUBSCRIBE',
+      subtitle: 'NH Developer',
+      accent: '#EF4444',
+      featured: true,
+    },
+    {
+      title: 'SHARE',
+      subtitle: 'Doston Ke Saath',
+      accent: '#22C55E',
+    },
+  ];
+
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: '#04070F',
+        opacity: sceneOpacity,
+        overflow: 'hidden',
+        fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
+      }}
+    >
+      {/* Ambient Radial Orbs */}
+      <div
+        style={{
+          position: 'absolute',
+          width: 800,
+          height: 800,
+          borderRadius: '50%',
+          top: -240,
+          right: -140,
+          background:
+            'radial-gradient(circle, rgba(34,197,94,0.20) 0%, rgba(34,197,94,0) 70%)',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          width: 780,
+          height: 780,
+          borderRadius: '50%',
+          bottom: -240,
+          left: -140,
+          background:
+            'radial-gradient(circle, rgba(236,72,153,0.20) 0%, rgba(236,72,153,0) 70%)',
+        }}
+      />
+
+      {/* Subtle Tech Grid */}
+      <AbsoluteFill
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px)',
+          backgroundSize: '64px 64px',
+        }}
+      />
+
+      {/* Celebratory Floating Particles */}
+      <AmbientParticles frame={frame} accentColor="#22C55E" opacityScale={0.8} />
+
+      <AbsoluteFill
+        style={{
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: '0 140px',
+        }}
+      >
+        {/* Completion Badge */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: '10px 24px',
+            borderRadius: 999,
+            backgroundColor: 'rgba(20, 83, 45, 0.45)',
+            border: '1.5px solid rgba(34, 197, 94, 0.65)',
+            boxShadow: '0 0 28px rgba(34, 197, 94, 0.25)',
+            marginBottom: 30,
+            opacity: badgeSpring,
+            transform: `translateY(${interpolate(badgeSpring, [0, 1], [-22, 0])}px)`,
+          }}
+        >
+          <CheckBoltIcon size={20} color="#22C55E" />
+          <span
+            style={{
+              fontSize: 20,
+              fontWeight: 800,
+              letterSpacing: 2,
+              color: '#BBF7D0',
+            }}
+          >
+            TUTORIAL COMPLETE • READY TO CREATE
+          </span>
+        </div>
+
+        {/* Headline */}
+        <div
+          style={{
+            textAlign: 'center',
+            opacity: headlineSpring,
+            transform: `translateY(${interpolate(headlineSpring, [0, 1], [36, 0])}px)`,
+          }}
+        >
+          <div
+            style={{
+              fontSize: 74,
+              fontWeight: 900,
+              lineHeight: 1.1,
+              color: '#F8FAFC',
+              letterSpacing: -1.2,
+            }}
+          >
+            Ab Aapki Baari!
+          </div>
+          <div
+            style={{
+              marginTop: 14,
+              fontSize: 32,
+              fontWeight: 600,
+              color: '#CBD5E1',
+            }}
+          >
+            Apna Pehla Full HD Motion Video Aaj Hi Banayein
+          </div>
+        </div>
+
+        {/* CTA Cards Row with Custom Animated SVG Icons */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 28,
+            marginTop: 48,
+            opacity: ctaSpring,
+            transform: `translateY(${interpolate(ctaSpring, [0, 1], [32, 0])}px)`,
+          }}
+        >
+          {ctaItems.map((item, idx) => (
+            <div
+              key={item.title}
+              style={{
+                position: 'relative',
+                overflow: 'hidden',
+                width: item.featured ? 320 : 260,
+                padding: item.featured ? '26px 28px' : '22px 24px',
+                borderRadius: 24,
+                backgroundColor: item.featured
+                  ? 'rgba(127, 29, 29, 0.42)'
+                  : 'rgba(15, 23, 42, 0.85)',
+                border: `2px solid ${item.accent}`,
+                boxShadow: item.featured
+                  ? `0 0 44px ${item.accent}55`
+                  : `0 12px 30px rgba(0, 0, 0, 0.5), 0 0 18px ${item.accent}22`,
+                textAlign: 'center',
+                transform: item.featured
+                  ? `scale(${subButtonPulse})`
+                  : `translateY(${Math.sin(frame * 0.08 + idx * 1.6) * 4}px)`,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+              }}
+            >
+              {item.featured && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: -20,
+                    bottom: -20,
+                    width: 90,
+                    left: `${interpolate(frame % 90, [0, 90], [-35, 135])}%`,
+                    background:
+                      'linear-gradient(90deg, transparent, rgba(255,255,255,0.14), transparent)',
+                    transform: 'skewX(-18deg)',
+                    pointerEvents: 'none',
+                  }}
+                />
+              )}
+              <div
+                style={{
+                  width: 58,
+                  height: 58,
+                  borderRadius: 18,
+                  backgroundColor: `${item.accent}22`,
+                  border: `1.5px solid ${item.accent}66`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: 14,
+                }}
+              >
+                {idx === 0 && <LikeThumbIcon size={32} color={item.accent} />}
+                {idx === 1 && (
+                  <SubscribeBellIcon
+                    size={34}
+                    color="#FFFFFF"
+                    style={{
+                      transform: `rotate(${Math.sin(frame * 0.25) * 10}deg)`,
+                    }}
+                  />
+                )}
+                {idx === 2 && <ShareNodesIcon size={32} color={item.accent} />}
+              </div>
+              <div
+                style={{
+                  fontSize: item.featured ? 30 : 26,
+                  fontWeight: 900,
+                  letterSpacing: 1.5,
+                  color: item.featured ? '#FFFFFF' : item.accent,
+                }}
+              >
+                {item.title}
+              </div>
+              <div
+                style={{
+                  marginTop: 8,
+                  fontSize: 20,
+                  fontWeight: 600,
+                  color: '#E2E8F0',
+                }}
+              >
+                {item.subtitle}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Thanks Line */}
+        <div
+          style={{
+            marginTop: 42,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            fontSize: 22,
+            fontWeight: 700,
+            letterSpacing: 1.4,
+            color: '#94A3B8',
+            opacity: ctaSpring,
+          }}
+        >
+          <AntigravityLogoIcon size={24} color="#38BDF8" secondaryColor="#22C55E" />
+          <span>THANKS FOR WATCHING • NH ANTIGRAVITY STUDIO</span>
+        </div>
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
 export const MainVideo: React.FC = () => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
@@ -1142,8 +1899,12 @@ export const MainVideo: React.FC = () => {
     extrapolateRight: 'clamp',
   });
 
-  // Compute active scene index for top HUD dots
-  let accumulated = 0;
+  const isInTutorialScenes =
+    frame >= INTRO_DURATION_IN_FRAMES &&
+    frame < INTRO_DURATION_IN_FRAMES + SCENES_DURATION_IN_FRAMES;
+
+  // Compute active scene index for top HUD dots (relative to tutorial scenes start)
+  let accumulated = INTRO_DURATION_IN_FRAMES;
   let currentSceneIdx = 0;
   for (let i = 0; i < SCENES.length; i++) {
     if (frame >= accumulated) {
@@ -1155,6 +1916,9 @@ export const MainVideo: React.FC = () => {
   return (
     <AbsoluteFill style={{ backgroundColor: '#04070F' }}>
       <Series>
+        <Series.Sequence durationInFrames={INTRO_DURATION_IN_FRAMES}>
+          <IntroView />
+        </Series.Sequence>
         {SCENES.map((scene, idx) => (
           <Series.Sequence
             key={scene.id}
@@ -1163,30 +1927,34 @@ export const MainVideo: React.FC = () => {
             <SceneView scene={scene} sceneIndex={idx} />
           </Series.Sequence>
         ))}
+        <Series.Sequence durationInFrames={OUTRO_DURATION_IN_FRAMES}>
+          <OutroView />
+        </Series.Sequence>
       </Series>
 
-      {/* Top-Right Studio HUD */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 32,
-          right: 64,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 18,
-          zIndex: 50,
-        }}
-      >
+      {/* Top-Right Studio HUD (visible during tutorial scenes) */}
+      {isInTutorialScenes && (
         <div
           style={{
+            position: 'absolute',
+            top: 32,
+            right: 64,
             display: 'flex',
             alignItems: 'center',
-            gap: 6,
-            padding: '8px 14px',
-            borderRadius: 999,
-            backgroundColor: 'rgba(15, 23, 42, 0.72)',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
+            gap: 18,
+            zIndex: 50,
           }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '8px 14px',
+              borderRadius: 999,
+              backgroundColor: 'rgba(15, 23, 42, 0.72)',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+            }}
         >
           {SCENES.map((s, idx) => (
             <div
@@ -1207,6 +1975,9 @@ export const MainVideo: React.FC = () => {
         </div>
         <div
           style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
             padding: '8px 18px',
             borderRadius: 999,
             backgroundColor: 'rgba(15, 23, 42, 0.76)',
@@ -1218,9 +1989,11 @@ export const MainVideo: React.FC = () => {
             fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
           }}
         >
-          NH ANTIGRAVITY • STUDIO
+          <AntigravityLogoIcon size={18} color="#38BDF8" secondaryColor="#818CF8" />
+          <span>NH ANTIGRAVITY • STUDIO</span>
         </div>
       </div>
+      )}
 
       {/* Subtle Footer Credit & Progress Bar */}
       <div
@@ -1239,7 +2012,10 @@ export const MainVideo: React.FC = () => {
           zIndex: 50,
         }}
       >
-        <span>Powered by NH Developer</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <FilmStudioIcon size={18} color="#38BDF8" />
+          Powered by NH Developer
+        </span>
         <span>
           Full HD 1080p • 30fps • {Math.round(globalProgress)}%
         </span>
