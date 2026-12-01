@@ -27,6 +27,7 @@ import {
   focusRingStyle,
   useActiveCueIndex,
 } from '../components/VoiceoverFocus';
+import { AINodeGraphPipeline } from '../components/AINodeGraphPipeline';
 
 export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = ({
   durationInFrames,
@@ -50,13 +51,13 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
       <div
         style={{
           position: 'absolute',
-          top: 122,
+          top: 118,
           left: 100,
           right: 100,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 22,
+          gap: 16,
         }}
       >
         <KineticHeadline
@@ -66,10 +67,10 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
           subtitle="Timeline | Trim | Split | Audio | MP4 Export"
         />
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: 26, width: 1240 }}>
-          <UiCard width="100%" padding={26} delay={8} style={focusRingStyle(activeCue === 0 || activeCue === 1 || activeCue === 3, 'blue')}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <span style={{ fontSize: 18, fontWeight: 800, color: '#0F172A' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: 24, width: 1240 }}>
+          <UiCard width="100%" padding={20} delay={8} style={focusRingStyle(activeCue === 0 || activeCue === 1 || activeCue === 3, 'blue')}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <span style={{ fontSize: 17, fontWeight: 800, color: '#0F172A' }}>
                 🎬 Video Editing Workflow
               </span>
               <span
@@ -78,7 +79,7 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
                   borderRadius: 999,
                   backgroundColor: '#DCFCE7',
                   color: '#166534',
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: 800,
                   ...focusRingStyle(activeCue === 0, 'green'),
                 }}
@@ -92,7 +93,7 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
               startFrame={16}
               charsPerFrame={1.35}
             />
-            <div style={{ marginTop: 18, borderRadius: 16, ...focusRingStyle(activeCue === 3, 'orange') }}>
+            <div style={{ marginTop: 12, borderRadius: 16, ...focusRingStyle(activeCue === 3, 'orange') }}>
               <StrikeMyth
                 myth="Auto-Creates Video App"
                 truth="Plans Architecture & Engine"
@@ -101,14 +102,14 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
             </div>
           </UiCard>
 
-          <UiCard width="100%" padding={26} delay={14} style={focusRingStyle(activeCue === 2, 'blue')}>
-            <div style={{ fontSize: 15, fontWeight: 800, color: '#2563EB', marginBottom: 14 }}>
+          <UiCard width="100%" padding={20} delay={14} style={focusRingStyle(activeCue === 2, 'blue')}>
+            <div style={{ fontSize: 14, fontWeight: 800, color: '#2563EB', marginBottom: 10 }}>
               MULTI-TRACK TIMELINE PREVIEW
             </div>
             <div
               style={{
                 position: 'relative',
-                padding: 18,
+                padding: 16,
                 borderRadius: 16,
                 backgroundColor: '#F8FAFF',
                 border: '1px solid #CBD5E1',
@@ -139,15 +140,15 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
               </div>
 
               {/* Video Track */}
-              <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-                <div style={{ flex: 2, height: 38, borderRadius: 10, backgroundColor: '#2563EB', color: '#FFF', display: 'flex', alignItems: 'center', paddingLeft: 12, fontSize: 14, fontWeight: 800 }}>
+              <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+                <div style={{ flex: 2, height: 34, borderRadius: 10, backgroundColor: '#2563EB', color: '#FFF', display: 'flex', alignItems: 'center', paddingLeft: 12, fontSize: 13, fontWeight: 800 }}>
                   Clip 01 (Trim)
                 </div>
-                <div style={{ fontSize: 20, alignSelf: 'center' }}>✂️</div>
-                <div style={{ flex: 1.5, height: 38, borderRadius: 10, backgroundColor: '#7C3AED', color: '#FFF', display: 'flex', alignItems: 'center', paddingLeft: 12, fontSize: 14, fontWeight: 800 }}>
+                <div style={{ fontSize: 18, alignSelf: 'center' }}>✂️</div>
+                <div style={{ flex: 1.5, height: 34, borderRadius: 10, backgroundColor: '#7C3AED', color: '#FFF', display: 'flex', alignItems: 'center', paddingLeft: 12, fontSize: 13, fontWeight: 800 }}>
                   Clip 02 (Split)
                 </div>
-                <div style={{ flex: 1, height: 38, borderRadius: 10, backgroundColor: '#F97316', color: '#FFF', display: 'flex', alignItems: 'center', paddingLeft: 12, fontSize: 14, fontWeight: 800 }}>
+                <div style={{ flex: 1, height: 34, borderRadius: 10, backgroundColor: '#F97316', color: '#FFF', display: 'flex', alignItems: 'center', paddingLeft: 12, fontSize: 13, fontWeight: 800 }}>
                   MP4
                 </div>
               </div>
@@ -155,7 +156,7 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
               {/* Audio Waveform Track */}
               <div
                 style={{
-                  padding: '8px 14px',
+                  padding: '6px 14px',
                   borderRadius: 12,
                   backgroundColor: '#FFFFFF',
                   border: '1px solid #E2E8F0',
@@ -166,6 +167,77 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
             </div>
           </UiCard>
         </div>
+
+        <AINodeGraphPipeline
+          graphId="scene7-video-pipeline"
+          width={1240}
+          height={240}
+          studioTitle="VIDEO EDITOR AI PIPELINE"
+          overviewFrame={920}
+          nodes={[
+            {
+              id: 's7-trigger',
+              label: 'Video Skill ON',
+              subtitle: 'Workflow Activated',
+              icon: 'trigger',
+              stage: 'amber',
+              x: 340,
+              y: 340,
+              activateFrame: 30,
+              beatCaption: 'Video Editing Skill enabled in Claude',
+            },
+            {
+              id: 's7-prompt',
+              label: 'Claude Prompt',
+              subtitle: 'Plan Android Editor',
+              icon: 'prompt',
+              stage: 'blue',
+              x: 960,
+              y: 340,
+              activateFrame: 180,
+              beatCaption: 'Parsing trim, split, timeline & audio requirements',
+            },
+            {
+              id: 's7-timeline',
+              label: 'Timeline Engine',
+              subtitle: 'Multi-Track & Audio',
+              icon: 'processor',
+              stage: 'cyan',
+              x: 1580,
+              y: 340,
+              activateFrame: 380,
+              beatCaption: 'Structuring non-destructive edit & waveform sync',
+            },
+            {
+              id: 's7-media',
+              label: 'Media Codec',
+              subtitle: 'FFmpeg / MediaCodec',
+              icon: 'agent',
+              stage: 'cyan',
+              x: 2200,
+              y: 340,
+              activateFrame: 580,
+              beatCaption: 'Mapping real Android media engine implementation',
+            },
+            {
+              id: 's7-export',
+              label: 'MP4 Export Plan',
+              subtitle: 'Production Blueprint',
+              icon: 'success',
+              stage: 'emerald',
+              x: 2820,
+              y: 340,
+              activateFrame: 760,
+              beatCaption: 'Complete Video Editing Architecture Ready!',
+            },
+          ]}
+          edges={[
+            { id: 's7-e1', from: 's7-trigger', to: 's7-prompt', startFrame: 90, endFrame: 180, cometColor: 'gold' },
+            { id: 's7-e2', from: 's7-prompt', to: 's7-timeline', startFrame: 270, endFrame: 380, cometColor: 'cyan' },
+            { id: 's7-e3', from: 's7-timeline', to: 's7-media', startFrame: 470, endFrame: 580, cometColor: 'gold' },
+            { id: 's7-e4', from: 's7-media', to: 's7-export', startFrame: 660, endFrame: 760, cometColor: 'cyan' },
+          ]}
+        />
       </div>
 
       <VoiceoverFocusStrip
@@ -348,13 +420,13 @@ export const Scene09CombinedSkills: React.FC<{ durationInFrames: number }> = ({
       <div
         style={{
           position: 'absolute',
-          top: 124,
+          top: 118,
           left: 110,
           right: 110,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 28,
+          gap: 18,
         }}
       >
         <KineticHeadline
@@ -364,36 +436,120 @@ export const Scene09CombinedSkills: React.FC<{ durationInFrames: number }> = ({
           subtitle="Architecture + UI/UX Design working together"
         />
 
-        <UiCard width={1160} padding={34} delay={8}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 28 }}>
-            <div style={{ padding: 24, borderRadius: 20, backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', ...focusRingStyle(activeCue === 1 || activeCue === 2, 'blue') }}>
-              <div style={{ fontSize: 14, fontWeight: 800, color: '#2563EB' }}>SKILL 01</div>
-              <div style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', marginTop: 6 }}>
+        <UiCard width={1240} padding={18} delay={8}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 24 }}>
+            <div style={{ padding: '14px 20px', borderRadius: 16, backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', ...focusRingStyle(activeCue === 1 || activeCue === 2, 'blue') }}>
+              <div style={{ fontSize: 12, fontWeight: 800, color: '#2563EB' }}>SKILL 01</div>
+              <div style={{ fontSize: 20, fontWeight: 900, color: '#0F172A', marginTop: 2 }}>
                 Video Editing Skill
               </div>
-              <div style={{ fontSize: 16, color: '#475569', marginTop: 6 }}>
+              <div style={{ fontSize: 14, color: '#475569', marginTop: 2 }}>
                 Timeline, Trim, Audio &amp; Export Logic
               </div>
             </div>
 
-            <div style={{ transform: `scale(${pulse})`, textAlign: 'center', padding: 14, borderRadius: 22, ...focusRingStyle(activeCue === 0, 'purple') }}>
-              <ClaudeLogo size={88} />
-              <div style={{ fontSize: 14, fontWeight: 800, color: '#0F172A', marginTop: 8 }}>
+            <div style={{ transform: `scale(${pulse})`, textAlign: 'center', padding: 8, borderRadius: 18, ...focusRingStyle(activeCue === 0, 'purple') }}>
+              <ClaudeLogo size={64} />
+              <div style={{ fontSize: 12, fontWeight: 800, color: '#0F172A', marginTop: 4 }}>
                 UNIFIED OUTPUT
               </div>
             </div>
 
-            <div style={{ padding: 24, borderRadius: 20, backgroundColor: '#FFF7ED', border: '1px solid #FED7AA', ...focusRingStyle(activeCue === 1 || activeCue === 2, 'orange') }}>
-              <div style={{ fontSize: 14, fontWeight: 800, color: '#EA580C' }}>SKILL 02</div>
-              <div style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', marginTop: 6 }}>
+            <div style={{ padding: '14px 20px', borderRadius: 16, backgroundColor: '#FFF7ED', border: '1px solid #FED7AA', ...focusRingStyle(activeCue === 1 || activeCue === 2, 'orange') }}>
+              <div style={{ fontSize: 12, fontWeight: 800, color: '#EA580C' }}>SKILL 02</div>
+              <div style={{ fontSize: 20, fontWeight: 900, color: '#0F172A', marginTop: 2 }}>
                 Android UI/UX Skill
               </div>
-              <div style={{ fontSize: 16, color: '#475569', marginTop: 6 }}>
+              <div style={{ fontSize: 14, color: '#475569', marginTop: 2 }}>
                 Material 3 &amp; Jetpack Compose Screens
               </div>
             </div>
           </div>
         </UiCard>
+
+        <AINodeGraphPipeline
+          graphId="scene9-combined-pipeline"
+          width={1240}
+          height={370}
+          studioTitle="DUAL-SKILL AI NODE-GRAPH WORKFLOW"
+          overviewFrame={690}
+          nodes={[
+            {
+              id: 's9-trigger',
+              label: 'Combined Prompt',
+              subtitle: 'Build Full Video Editor',
+              icon: 'trigger',
+              stage: 'amber',
+              x: 360,
+              y: 340,
+              activateFrame: 20,
+              beatCaption: 'Trigger — User requests UI/UX + Video Workflow together',
+            },
+            {
+              id: 's9-router',
+              label: 'Claude AI Router',
+              subtitle: 'Dispatches 2 Skills',
+              icon: 'router',
+              stage: 'blue',
+              x: 940,
+              y: 340,
+              activateFrame: 120,
+              beatCaption: 'Router — Splitting task across specialized parallel skills',
+            },
+            {
+              id: 's9-video',
+              label: 'Video Editing Skill',
+              subtitle: 'Timeline • Trim • MP4',
+              icon: 'processor',
+              stage: 'cyan',
+              x: 1560,
+              y: 195,
+              activateFrame: 230,
+              beatCaption: 'Parallel Agent 01 — Designing editing & export pipeline',
+            },
+            {
+              id: 's9-android',
+              label: 'Android UI/UX Skill',
+              subtitle: 'Material 3 • Compose',
+              icon: 'agent',
+              stage: 'cyan',
+              x: 1560,
+              y: 485,
+              activateFrame: 330,
+              beatCaption: 'Parallel Agent 02 — Crafting Material 3 mobile screens',
+            },
+            {
+              id: 's9-merge',
+              label: 'Unified Merge Hub',
+              subtitle: 'Logic + UI Combined',
+              icon: 'merge',
+              stage: 'blue',
+              x: 2180,
+              y: 340,
+              activateFrame: 460,
+              beatCaption: 'Merge — Combining UI/UX screens with Video Engine',
+            },
+            {
+              id: 's9-success',
+              label: 'Unified Output',
+              subtitle: 'Complete App Blueprint',
+              icon: 'success',
+              stage: 'emerald',
+              x: 2780,
+              y: 340,
+              activateFrame: 580,
+              beatCaption: 'Success — Complete multi-skill architecture ready!',
+            },
+          ]}
+          edges={[
+            { id: 's9-e1', from: 's9-trigger', to: 's9-router', startFrame: 65, endFrame: 120, cometColor: 'gold' },
+            { id: 's9-e2', from: 's9-router', to: 's9-video', startFrame: 160, endFrame: 230, cometColor: 'cyan' },
+            { id: 's9-e3', from: 's9-router', to: 's9-android', startFrame: 250, endFrame: 330, cometColor: 'gold' },
+            { id: 's9-e4', from: 's9-video', to: 's9-merge', startFrame: 360, endFrame: 460, cometColor: 'cyan' },
+            { id: 's9-e5', from: 's9-android', to: 's9-merge', startFrame: 380, endFrame: 460, cometColor: 'gold' },
+            { id: 's9-e6', from: 's9-merge', to: 's9-success', startFrame: 500, endFrame: 580, cometColor: 'cyan' },
+          ]}
+        />
       </div>
 
       <VoiceoverFocusStrip

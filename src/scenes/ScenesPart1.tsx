@@ -28,6 +28,7 @@ import {
   focusRingStyle,
   useActiveCueIndex,
 } from '../components/VoiceoverFocus';
+import { AINodeGraphPipeline } from '../components/AINodeGraphPipeline';
 
 export const Scene01Intro: React.FC<{ durationInFrames: number }> = ({ durationInFrames }) => {
   const frame = useCurrentFrame();
@@ -229,13 +230,13 @@ export const Scene02WhatAreSkills: React.FC<{ durationInFrames: number }> = ({
       <div
         style={{
           position: 'absolute',
-          top: 126,
+          top: 118,
           left: 100,
           right: 100,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 26,
+          gap: 18,
         }}
       >
         <KineticHeadline
@@ -245,59 +246,59 @@ export const Scene02WhatAreSkills: React.FC<{ durationInFrames: number }> = ({
           subtitle="Specialized Instructions + Structured Workflows"
         />
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 28, width: 1240 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 24, width: 1240 }}>
           <UiCard
             width="100%"
-            padding={28}
+            padding={22}
             delay={8}
             tiltDeg={1.5}
             style={focusRingStyle(activeCue === 0 || activeCue === 1, 'blue')}
           >
-            <div style={{ fontSize: 15, fontWeight: 800, color: '#2563EB', marginBottom: 14 }}>
+            <div style={{ fontSize: 14, fontWeight: 800, color: '#2563EB', marginBottom: 10 }}>
               SKILL PACKAGE STRUCTURE
             </div>
             <div
               style={{
-                padding: 18,
-                borderRadius: 16,
+                padding: 14,
+                borderRadius: 14,
                 backgroundColor: '#F8FAFF',
                 border: '1px solid #CBD5E1',
                 fontFamily: 'monospace',
-                fontSize: 19,
+                fontSize: 17,
                 color: '#0F172A',
-                lineHeight: 1.9,
+                lineHeight: 1.7,
               }}
             >
               <div>📁 custom-skill/</div>
-              <div style={{ paddingLeft: 24, color: '#2563EB', fontWeight: 700 }}>
+              <div style={{ paddingLeft: 22, color: '#2563EB', fontWeight: 700 }}>
                 ├── 📄 SKILL.md (Required)
               </div>
-              <div style={{ paddingLeft: 24, color: '#475569' }}>├── 📄 README.md</div>
-              <div style={{ paddingLeft: 24, color: '#475569' }}>└── 📁 instructions/</div>
+              <div style={{ paddingLeft: 22, color: '#475569' }}>├── 📄 README.md</div>
+              <div style={{ paddingLeft: 22, color: '#475569' }}>└── 📁 instructions/</div>
             </div>
-            <div style={{ marginTop: 18, display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
               <span
                 style={{
-                  padding: '6px 14px',
+                  padding: '5px 12px',
                   borderRadius: 999,
                   backgroundColor: '#EFF6FF',
                   color: '#2563EB',
-                  fontSize: 14,
+                  fontSize: 13,
                   fontWeight: 800,
                 }}
               >
                 Markdown Rules
               </span>
-              <span style={{ fontSize: 22, color: '#2563EB', transform: `translateX(${arrowPulse}px)` }}>
+              <span style={{ fontSize: 20, color: '#2563EB', transform: `translateX(${arrowPulse}px)` }}>
                 ➔
               </span>
               <span
                 style={{
-                  padding: '6px 14px',
+                  padding: '5px 12px',
                   borderRadius: 999,
                   backgroundColor: '#FFF7ED',
                   color: '#EA580C',
-                  fontSize: 14,
+                  fontSize: 13,
                   fontWeight: 800,
                 }}
               >
@@ -308,7 +309,7 @@ export const Scene02WhatAreSkills: React.FC<{ durationInFrames: number }> = ({
 
           <UiCard
             width="100%"
-            padding={28}
+            padding={22}
             delay={16}
             tiltDeg={-1.5}
             style={focusRingStyle(activeCue >= 2, 'orange')}
@@ -319,7 +320,7 @@ export const Scene02WhatAreSkills: React.FC<{ durationInFrames: number }> = ({
               startFrame={18}
               charsPerFrame={1.1}
             />
-            <div style={{ marginTop: 22, borderRadius: 16, ...focusRingStyle(activeCue === 4, 'green') }}>
+            <div style={{ marginTop: 14, borderRadius: 16, ...focusRingStyle(activeCue === 4, 'green') }}>
               <StrikeMyth
                 myth="Installs Android Studio / Editor"
                 truth="Guides Architecture & Workflows"
@@ -328,6 +329,86 @@ export const Scene02WhatAreSkills: React.FC<{ durationInFrames: number }> = ({
             </div>
           </UiCard>
         </div>
+
+        <AINodeGraphPipeline
+          graphId="scene2-skill-flow"
+          width={1240}
+          height={240}
+          studioTitle="AI SKILL EXECUTION PIPELINE"
+          overviewFrame={1020}
+          nodes={[
+            {
+              id: 's2-trigger',
+              label: 'SKILL.md Trigger',
+              subtitle: 'Loads Markdown Rules',
+              icon: 'trigger',
+              stage: 'amber',
+              x: 360,
+              y: 340,
+              activateFrame: 40,
+              beatCaption: 'Step 1 — SKILL.md instructions loaded into context',
+            },
+            {
+              id: 's2-router',
+              label: 'Claude Router',
+              subtitle: 'Parses Domain Logic',
+              icon: 'router',
+              stage: 'blue',
+              x: 1020,
+              y: 340,
+              activateFrame: 220,
+              beatCaption: 'Step 2 — Claude routes task to specialized skill rules',
+            },
+            {
+              id: 's2-agent',
+              label: 'Workflow Agent',
+              subtitle: 'Video & UI/UX Guidance',
+              icon: 'agent',
+              stage: 'cyan',
+              x: 1680,
+              y: 340,
+              activateFrame: 480,
+              beatCaption: 'Step 3 — Structured timeline & Material 3 planning',
+            },
+            {
+              id: 's2-success',
+              label: 'Guided Output',
+              subtitle: 'Zero Software Bloat',
+              icon: 'success',
+              stage: 'emerald',
+              x: 2340,
+              y: 340,
+              activateFrame: 780,
+              beatCaption: 'Complete — Actionable architecture ready!',
+            },
+          ]}
+          edges={[
+            {
+              id: 's2-e1',
+              from: 's2-trigger',
+              to: 's2-router',
+              startFrame: 120,
+              endFrame: 220,
+              cometColor: 'gold',
+            },
+            {
+              id: 's2-e2',
+              from: 's2-router',
+              to: 's2-agent',
+              startFrame: 340,
+              endFrame: 480,
+              cometColor: 'cyan',
+            },
+            {
+              id: 's2-e3',
+              from: 's2-agent',
+              to: 's2-success',
+              startFrame: 620,
+              endFrame: 780,
+              cometColor: 'gold',
+            },
+          ]}
+        />
       </div>
 
       <VoiceoverFocusStrip
