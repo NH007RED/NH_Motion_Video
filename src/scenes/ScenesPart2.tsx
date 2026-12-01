@@ -285,13 +285,13 @@ export const Scene08AndroidUiSkill: React.FC<{ durationInFrames: number }> = ({
       <div
         style={{
           position: 'absolute',
-          top: 122,
+          top: 112,
           left: 100,
           right: 100,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 22,
+          gap: 16,
         }}
       >
         <KineticHeadline
@@ -301,10 +301,10 @@ export const Scene08AndroidUiSkill: React.FC<{ durationInFrames: number }> = ({
           subtitle="Material 3 | Premium UI | Jetpack Compose"
         />
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: 26, width: 1240 }}>
-          <UiCard width="100%" padding={26} delay={8} style={focusRingStyle(activeCue === 0, 'orange')}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <span style={{ fontSize: 18, fontWeight: 800, color: '#0F172A' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: 22, width: 1240 }}>
+          <UiCard width="100%" padding={18} delay={8} style={focusRingStyle(activeCue === 0, 'orange')}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <span style={{ fontSize: 17, fontWeight: 800, color: '#0F172A' }}>
                 📱 Android UI/UX Design
               </span>
               <span
@@ -313,7 +313,7 @@ export const Scene08AndroidUiSkill: React.FC<{ durationInFrames: number }> = ({
                   borderRadius: 999,
                   backgroundColor: '#DCFCE7',
                   color: '#166534',
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: 800,
                   ...focusRingStyle(activeCue === 0, 'green'),
                 }}
@@ -329,24 +329,24 @@ export const Scene08AndroidUiSkill: React.FC<{ durationInFrames: number }> = ({
             />
           </UiCard>
 
-          <UiCard width="100%" padding={26} delay={14} style={focusRingStyle(activeCue >= 1, 'blue')}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <span style={{ fontSize: 15, fontWeight: 800, color: '#EA580C' }}>
+          <UiCard width="100%" padding={18} delay={14} style={focusRingStyle(activeCue >= 1, 'blue')}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <span style={{ fontSize: 14, fontWeight: 800, color: '#EA580C' }}>
                 MATERIAL 3 SCREEN CAROUSEL
               </span>
-              <span style={{ fontSize: 14, fontWeight: 700, color: '#64748B' }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: '#64748B' }}>
                 Theme: {isDarkPreview ? 'Dark Mode' : 'Light Mode'}
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
               {['Home Screen', 'Editor View', 'Settings'].map((screen, idx) => (
                 <div
                   key={idx}
                   style={{
-                    height: 220,
-                    borderRadius: 20,
-                    padding: 14,
+                    height: 152,
+                    borderRadius: 16,
+                    padding: 12,
                     backgroundColor: isDarkPreview ? '#0F172A' : '#F8FAFF',
                     color: isDarkPreview ? '#F8FAFF' : '#0F172A',
                     border: '2px solid #CBD5E1',
@@ -355,17 +355,17 @@ export const Scene08AndroidUiSkill: React.FC<{ durationInFrames: number }> = ({
                     justifyContent: 'space-between',
                   }}
                 >
-                  <div style={{ fontSize: 14, fontWeight: 800 }}>{screen}</div>
+                  <div style={{ fontSize: 13, fontWeight: 800 }}>{screen}</div>
                   <div
                     style={{
-                      height: 82,
-                      borderRadius: 12,
+                      height: 58,
+                      borderRadius: 10,
                       background: 'linear-gradient(135deg, #2563EB 0%, #3B82F6 100%)',
                     }}
                   />
                   <div
                     style={{
-                      height: 26,
+                      height: 20,
                       borderRadius: 999,
                       backgroundColor: isDarkPreview ? '#1E293B' : '#E2E8F0',
                     }}
@@ -375,6 +375,78 @@ export const Scene08AndroidUiSkill: React.FC<{ durationInFrames: number }> = ({
             </div>
           </UiCard>
         </div>
+
+        {/* Animated Workflow Pipeline for DEMO 02 */}
+        <AINodeGraphPipeline
+          graphId="demo02-android-ui-pipeline"
+          width={1240}
+          height={240}
+          studioTitle="DEMO 02 WORKFLOW PIPELINE • ANDROID UI/UX AI"
+          overviewFrame={860}
+          nodes={[
+            {
+              id: 's8-trigger',
+              label: 'UI/UX Skill ON',
+              subtitle: 'Skill Activated',
+              icon: 'trigger',
+              stage: 'amber',
+              x: 340,
+              y: 340,
+              activateFrame: 30,
+              beatCaption: 'Android UI/UX Design Skill enabled in Claude',
+            },
+            {
+              id: 's8-prompt',
+              label: 'Design Prompt',
+              subtitle: 'Material 3 Spec',
+              icon: 'prompt',
+              stage: 'blue',
+              x: 960,
+              y: 340,
+              activateFrame: 170,
+              beatCaption: 'Analyzing Material 3 & white/black theme tokens',
+            },
+            {
+              id: 's8-hierarchy',
+              label: 'Screen Hierarchy',
+              subtitle: 'Home • Editor • Settings',
+              icon: 'router',
+              stage: 'cyan',
+              x: 1580,
+              y: 340,
+              activateFrame: 350,
+              beatCaption: 'Planning navigation, cards & typography scale',
+            },
+            {
+              id: 's8-compose',
+              label: 'Jetpack Compose',
+              subtitle: 'Kotlin UI Components',
+              icon: 'agent',
+              stage: 'cyan',
+              x: 2200,
+              y: 340,
+              activateFrame: 530,
+              beatCaption: 'Generating clean Compose screen architecture',
+            },
+            {
+              id: 's8-ready',
+              label: 'Studio Ready',
+              subtitle: 'Android UI Blueprint',
+              icon: 'success',
+              stage: 'emerald',
+              x: 2820,
+              y: 340,
+              activateFrame: 710,
+              beatCaption: 'Premium Material 3 Compose UI Plan Ready!',
+            },
+          ]}
+          edges={[
+            { id: 's8-e1', from: 's8-trigger', to: 's8-prompt', startFrame: 85, endFrame: 170, cometColor: 'gold' },
+            { id: 's8-e2', from: 's8-prompt', to: 's8-hierarchy', startFrame: 250, endFrame: 350, cometColor: 'cyan' },
+            { id: 's8-e3', from: 's8-hierarchy', to: 's8-compose', startFrame: 430, endFrame: 530, cometColor: 'gold' },
+            { id: 's8-e4', from: 's8-compose', to: 's8-ready', startFrame: 610, endFrame: 710, cometColor: 'cyan' },
+          ]}
+        />
       </div>
 
       <VoiceoverFocusStrip

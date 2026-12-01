@@ -443,7 +443,7 @@ export const Scene03OpenGitHub: React.FC<{ durationInFrames: number }> = ({ dura
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const cursorY = interpolate(frame, [40, 110, 150], [430, 310, 415], {
+  const cursorY = interpolate(frame, [40, 110, 150], [280, 195, 250], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -463,81 +463,99 @@ export const Scene03OpenGitHub: React.FC<{ durationInFrames: number }> = ({ dura
       <div
         style={{
           position: 'absolute',
-          top: 124,
-          left: 110,
-          right: 110,
+          top: 112,
+          left: 100,
+          right: 100,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 24,
+          gap: 16,
         }}
       >
         <KineticHeadline
           prefix="Open GitHub &"
           highlight="Find a Skill Repo"
           accent="blue"
-          subtitle="Verify SKILL.md exists before downloading"
+          subtitle="Android Chrome → GitHub Search → Verify SKILL.md → Download ZIP"
         />
 
         <div style={{ position: 'relative' }}>
-          <UiCard width={1040} padding={28} delay={8}>
-            {/* Chrome Address Bar */}
+          <UiCard width={1240} padding={20} delay={8}>
+            {/* Android Chrome Address Bar */}
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'space-between',
                 gap: 14,
-                padding: '12px 20px',
-                borderRadius: 14,
+                padding: '10px 18px',
+                borderRadius: 12,
                 backgroundColor: '#F1F5F9',
-                marginBottom: 20,
+                marginBottom: 14,
                 ...focusRingStyle(activeCue === 0 || activeCue === 1, 'blue'),
               }}
             >
-              <GitHubLogo size={34} />
-              <span style={{ fontSize: 20, fontWeight: 700, color: '#0F172A' }}>
-                https://github.com/search?q=claude-agent-skills
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <GitHubLogo size={28} />
+                <span style={{ fontSize: 18, fontWeight: 700, color: '#0F172A' }}>
+                  https://github.com/search?q=claude-agent-skills
+                </span>
+              </div>
+              <span
+                style={{
+                  padding: '4px 12px',
+                  borderRadius: 999,
+                  backgroundColor: '#DBEAFE',
+                  color: '#1D4ED8',
+                  fontSize: 12,
+                  fontWeight: 800,
+                }}
+              >
+                📱 ANDROID CHROME
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
               {[
                 {
                   name: 'nh-dev/claude-video-editor-skill',
                   desc: 'Includes SKILL.md • FFmpeg & Timeline Workflow',
-                  valid: true,
                 },
                 {
                   name: 'nh-dev/android-ui-ux-skill',
                   desc: 'Includes SKILL.md • Material 3 & Compose Guide',
-                  valid: true,
                 },
               ].map((repo, idx) => (
                 <div
                   key={idx}
                   style={{
-                    padding: 20,
-                    borderRadius: 18,
+                    padding: 14,
+                    borderRadius: 14,
                     border: idx === 0 && frame > 152 ? '2px solid #2563EB' : '1px solid #CBD5E1',
                     backgroundColor: idx === 0 && frame > 152 ? '#EFF6FF' : '#FFFFFF',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 12,
                     ...focusRingStyle(activeCue === 2 || activeCue === 3, idx === 0 ? 'blue' : 'green'),
                   }}
                 >
-                  <div style={{ fontSize: 20, fontWeight: 800, color: '#2563EB' }}>{repo.name}</div>
-                  <div style={{ fontSize: 16, color: '#475569', marginTop: 8 }}>{repo.desc}</div>
+                  <div>
+                    <div style={{ fontSize: 17, fontWeight: 800, color: '#2563EB' }}>{repo.name}</div>
+                    <div style={{ fontSize: 14, color: '#475569', marginTop: 4 }}>{repo.desc}</div>
+                  </div>
                   <div
                     style={{
-                      display: 'inline-block',
-                      marginTop: 12,
-                      padding: '4px 12px',
+                      padding: '4px 10px',
                       borderRadius: 999,
                       backgroundColor: '#DCFCE7',
                       color: '#166534',
-                      fontSize: 13,
+                      fontSize: 12,
                       fontWeight: 800,
+                      whiteSpace: 'nowrap',
                     }}
                   >
-                    ✓ Valid SKILL.md Verified
+                    ✓ SKILL.md
                   </div>
                 </div>
               ))}
@@ -546,6 +564,78 @@ export const Scene03OpenGitHub: React.FC<{ durationInFrames: number }> = ({ dura
 
           <CursorPointer x={cursorX} y={cursorY} clickFrame={152} />
         </div>
+
+        {/* Animated Workflow Pipeline: Android Mobile -> Chrome -> GitHub -> Skill Search -> Download ZIP */}
+        <AINodeGraphPipeline
+          graphId="step01-github-pipeline"
+          width={1240}
+          height={235}
+          studioTitle="STEP 01 WORKFLOW PIPELINE • ANDROID TO ZIP"
+          overviewFrame={920}
+          nodes={[
+            {
+              id: 's3-android',
+              label: 'Android Mobile',
+              subtitle: 'Open Chrome App',
+              icon: 'trigger',
+              stage: 'amber',
+              x: 340,
+              y: 340,
+              activateFrame: 30,
+              beatCaption: 'Step 1: Open Chrome Browser on Android Phone',
+            },
+            {
+              id: 's3-github',
+              label: 'Open GitHub',
+              subtitle: 'github.com',
+              icon: 'prompt',
+              stage: 'blue',
+              x: 960,
+              y: 340,
+              activateFrame: 200,
+              beatCaption: 'Step 2: Navigate to GitHub in Chrome',
+            },
+            {
+              id: 's3-search',
+              label: 'Skill Search',
+              subtitle: 'claude-agent-skills',
+              icon: 'router',
+              stage: 'cyan',
+              x: 1580,
+              y: 340,
+              activateFrame: 380,
+              beatCaption: 'Step 3: Search & Open Skill Repository',
+            },
+            {
+              id: 's3-verify',
+              label: 'Check SKILL.md',
+              subtitle: 'Verify Repo Files',
+              icon: 'agent',
+              stage: 'cyan',
+              x: 2200,
+              y: 340,
+              activateFrame: 560,
+              beatCaption: 'Step 4: Confirm SKILL.md exists inside repo',
+            },
+            {
+              id: 's3-zip',
+              label: 'Download ZIP',
+              subtitle: 'Save to Phone',
+              icon: 'success',
+              stage: 'emerald',
+              x: 2820,
+              y: 340,
+              activateFrame: 740,
+              beatCaption: 'Step 5: Tap Code → Download ZIP Ready!',
+            },
+          ]}
+          edges={[
+            { id: 's3-e1', from: 's3-android', to: 's3-github', startFrame: 90, endFrame: 200, cometColor: 'gold' },
+            { id: 's3-e2', from: 's3-github', to: 's3-search', startFrame: 270, endFrame: 380, cometColor: 'cyan' },
+            { id: 's3-e3', from: 's3-search', to: 's3-verify', startFrame: 450, endFrame: 560, cometColor: 'gold' },
+            { id: 's3-e4', from: 's3-verify', to: 's3-zip', startFrame: 630, endFrame: 740, cometColor: 'cyan' },
+          ]}
+        />
       </div>
 
       <VoiceoverFocusStrip
@@ -554,7 +644,7 @@ export const Scene03OpenGitHub: React.FC<{ durationInFrames: number }> = ({ dura
           { icon: 'chrome', label: 'Chrome Browser', sublabel: 'Open on Android', accent: 'blue' },
           { icon: 'github', label: 'GitHub Search', sublabel: 'claude-agent-skills', accent: 'purple' },
           { icon: 'skillmd', label: 'Check SKILL.md', sublabel: 'Inspect Repo Files', accent: 'blue' },
-          { icon: 'shield', label: 'Verify Source', sublabel: 'Safe Download', accent: 'green' },
+          { icon: 'download', label: 'Download ZIP', sublabel: 'Save to Device', accent: 'green' },
         ]}
       />
 
@@ -573,15 +663,26 @@ export const Scene03OpenGitHub: React.FC<{ durationInFrames: number }> = ({ dura
 
 export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ durationInFrames }) => {
   const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
   const activeCue = useActiveCueIndex(3, durationInFrames - 8);
-  const cursorX = interpolate(frame, [20, 75], [300, 815], {
+
+  // Cursor moves from <> Code button (f:20..75 -> click at 78) to SKILL.md in folder tree (f:150..225 -> right-click at 230)
+  const cursorX = interpolate(frame, [20, 75, 150, 225], [320, 995, 620, 420], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const cursorY = interpolate(frame, [20, 75], [350, 142], {
+  const cursorY = interpolate(frame, [20, 75, 150, 225], [260, 130, 240, 435], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
+
+  const rightClickMenuOpen = frame >= 232;
+  const menuSpring = spring({
+    frame: Math.max(0, frame - 232),
+    fps,
+    config: { damping: 14, stiffness: 160 },
+  });
+  const verifiedGreen = frame >= 255;
 
   return (
     <AbsoluteFill>
@@ -592,7 +693,10 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
       <Sequence from={78} durationInFrames={12}>
         <Audio src={staticFile('sfx_click.wav')} volume={0.75} />
       </Sequence>
-      <Sequence from={180} durationInFrames={20}>
+      <Sequence from={230} durationInFrames={12}>
+        <Audio src={staticFile('sfx_click.wav')} volume={0.75} />
+      </Sequence>
+      <Sequence from={255} durationInFrames={20}>
         <Audio src={staticFile('sfx_chime.wav')} volume={0.55} />
       </Sequence>
 
@@ -601,35 +705,36 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
       <div
         style={{
           position: 'absolute',
-          top: 124,
-          left: 110,
-          right: 110,
+          top: 114,
+          left: 100,
+          right: 100,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 24,
+          gap: 18,
         }}
       >
         <KineticHeadline
-          prefix="Download"
-          highlight="Skill ZIP Package"
+          prefix="Download & Inspect"
+          highlight="ZIP Folder Structure"
           accent="blue"
-          subtitle="Tap Code → Download ZIP → Inspect Downloads Folder"
+          subtitle="Right-Click SKILL.md → Green ✓ Valid | No .md File → Red ✕ Cross"
         />
 
         <div style={{ position: 'relative' }}>
-          <UiCard width={1040} padding={30} delay={8}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-              <div style={{ fontSize: 22, fontWeight: 800, color: '#0F172A' }}>
+          <UiCard width={1180} padding={24} delay={8}>
+            {/* Repo & Code Download Header */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <div style={{ fontSize: 20, fontWeight: 800, color: '#0F172A' }}>
                 📦 nh-dev / claude-video-editor-skill
               </div>
               <div
                 style={{
-                  padding: '10px 22px',
+                  padding: '8px 20px',
                   borderRadius: 12,
                   backgroundColor: '#16A34A',
                   color: '#FFFFFF',
-                  fontSize: 18,
+                  fontSize: 17,
                   fontWeight: 800,
                   ...focusRingStyle(activeCue === 0, 'green'),
                 }}
@@ -639,43 +744,217 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
             </div>
 
             <RainbowProgressBar
-              startFrame={84}
-              endFrame={180}
-              label="Downloading claude-skill-main.zip..."
+              startFrame={82}
+              endFrame={160}
+              label="Downloading claude-skill-main.zip to Android Downloads..."
             />
 
+            {/* ZIP Folder Structure Comparison */}
             <div
               style={{
-                marginTop: 24,
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
+                marginTop: 18,
+                display: 'grid',
+                gridTemplateColumns: '1.15fr 1fr',
                 gap: 20,
               }}
             >
+              {/* Valid ZIP Folder Tree with Right-Click on SKILL.md */}
               <div
                 style={{
-                  flex: 1,
+                  position: 'relative',
                   padding: 18,
                   borderRadius: 16,
-                  backgroundColor: '#F8FAFF',
-                  border: '1px solid #CBD5E1',
-                  ...focusRingStyle(activeCue === 1 || activeCue === 2, 'blue'),
+                  backgroundColor: verifiedGreen ? '#F0FDF4' : '#F8FAFF',
+                  border: verifiedGreen ? '2px solid #16A34A' : '1px solid #CBD5E1',
+                  ...focusRingStyle(activeCue >= 1, 'green'),
                 }}
               >
-                <div style={{ fontSize: 14, fontWeight: 800, color: '#2563EB' }}>ANDROID DOWNLOADS</div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: '#0F172A', marginTop: 6 }}>
-                  🗜️ claude-skill-main.zip (Ready)
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <span style={{ fontSize: 14, fontWeight: 900, color: '#2563EB' }}>
+                    🗜️ claude-skill-main.zip (FOLDER STRUCTURE)
+                  </span>
+                  {verifiedGreen && (
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '4px 12px',
+                        borderRadius: 999,
+                        backgroundColor: '#16A34A',
+                        color: '#FFFFFF',
+                        fontSize: 13,
+                        fontWeight: 800,
+                      }}
+                    >
+                      ✓ Valid .md Found
+                    </span>
+                  )}
                 </div>
+
+                <div
+                  style={{
+                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                    fontSize: 16,
+                    lineHeight: 1.75,
+                    color: '#0F172A',
+                  }}
+                >
+                  <div style={{ fontWeight: 800 }}>📁 claude-skill-main/</div>
+                  <div style={{ paddingLeft: 20, color: '#475569' }}>├── 📁 references/</div>
+                  <div style={{ paddingLeft: 20, color: '#475569' }}>├── 📁 scripts/</div>
+                  <div style={{ paddingLeft: 20, color: '#475569' }}>├── 📄 README.md</div>
+                  <div
+                    style={{
+                      paddingLeft: 20,
+                      paddingRight: 12,
+                      paddingTop: 4,
+                      paddingBottom: 4,
+                      marginTop: 2,
+                      borderRadius: 10,
+                      backgroundColor: rightClickMenuOpen ? '#DCFCE7' : '#EFF6FF',
+                      border: rightClickMenuOpen ? '2px solid #16A34A' : '1px dashed #3B82F6',
+                      fontWeight: 900,
+                      color: rightClickMenuOpen ? '#166534' : '#1D4ED8',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <span>└── 📄 SKILL.md</span>
+                    <span style={{ fontSize: 13, fontFamily: FONT_FAMILY }}>
+                      {verifiedGreen ? '✓ GREEN CHECKED' : 'Right-Click'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Animated Right-Click Context Menu */}
+                {rightClickMenuOpen && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      right: 26,
+                      bottom: 18,
+                      width: 220,
+                      padding: 8,
+                      borderRadius: 14,
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #CBD5E1',
+                      boxShadow: '0 18px 36px rgba(15, 23, 42, 0.16)',
+                      transform: `scale(${interpolate(menuSpring, [0, 1], [0.85, 1])})`,
+                      opacity: menuSpring,
+                      zIndex: 20,
+                    }}
+                  >
+                    <div style={{ fontSize: 11, fontWeight: 800, color: '#64748B', padding: '4px 10px' }}>
+                      RIGHT-CLICK MENU
+                    </div>
+                    <div
+                      style={{
+                        padding: '7px 10px',
+                        borderRadius: 8,
+                        backgroundColor: '#DCFCE7',
+                        color: '#166534',
+                        fontSize: 14,
+                        fontWeight: 800,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <span>Verify SKILL.md</span>
+                      <span>✓</span>
+                    </div>
+                    <div style={{ padding: '6px 10px', fontSize: 13, color: '#475569', fontWeight: 600 }}>
+                      Preview Markdown
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div style={{ borderRadius: 16, ...focusRingStyle(activeCue === 2, 'green') }}>
-                <StrikeMyth myth="Random ZIP" truth="Folder with SKILL.md" startFrame={160} />
+              {/* Invalid ZIP Folder Tree with Red Cross Icon */}
+              <div
+                style={{
+                  padding: 18,
+                  borderRadius: 16,
+                  backgroundColor: '#FEF2F2',
+                  border: '2px solid #EF4444',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  ...focusRingStyle(activeCue === 2, 'orange'),
+                }}
+              >
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <span style={{ fontSize: 14, fontWeight: 900, color: '#B91C1C' }}>
+                      🗜️ random-archive.zip (INVALID)
+                    </span>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '4px 12px',
+                        borderRadius: 999,
+                        backgroundColor: '#EF4444',
+                        color: '#FFFFFF',
+                        fontSize: 13,
+                        fontWeight: 800,
+                      }}
+                    >
+                      ✕ No .md File
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                      fontSize: 16,
+                      lineHeight: 1.75,
+                      color: '#7F1D1D',
+                    }}
+                  >
+                    <div style={{ fontWeight: 800 }}>📁 random-archive/</div>
+                    <div style={{ paddingLeft: 20 }}>├── 📁 assets/</div>
+                    <div style={{ paddingLeft: 20 }}>├── 📄 config.json</div>
+                    <div style={{ paddingLeft: 20, fontWeight: 800, color: '#DC2626' }}>
+                      └── ✕ Missing SKILL.md!
+                    </div>
+                  </div>
+                </div>
+
+                {/* Big Red Cross Warning Banner */}
+                <div
+                  style={{
+                    marginTop: 12,
+                    padding: '10px 14px',
+                    borderRadius: 12,
+                    backgroundColor: '#FEE2E2',
+                    border: '1px solid #FCA5A5',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                  }}
+                >
+                  <svg width={28} height={28} viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" fill="#EF4444" />
+                    <path
+                      d="M8.5 8.5L15.5 15.5M15.5 8.5L8.5 15.5"
+                      stroke="#FFFFFF"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#991B1B' }}>
+                    Agar .md file nahi mili → Red Cross (Upload Fail)
+                  </div>
+                </div>
               </div>
             </div>
           </UiCard>
 
-          <CursorPointer x={cursorX} y={cursorY} clickFrame={78} />
+          <CursorPointer x={cursorX} y={cursorY} clickFrame={frame < 140 ? 78 : 230} />
         </div>
       </div>
 
@@ -684,7 +963,7 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
         cues={[
           { icon: 'github', label: 'Green Code Button', sublabel: 'Tap <> Code', accent: 'green' },
           { icon: 'download', label: 'Download ZIP', sublabel: 'Save to Downloads', accent: 'blue' },
-          { icon: 'zip', label: 'Verify ZIP & SKILL.md', sublabel: 'Inside Skill Folder', accent: 'orange' },
+          { icon: 'zip', label: 'Verify SKILL.md', sublabel: 'Green ✓ or Red ✕', accent: 'orange' },
         ]}
       />
 
@@ -706,6 +985,7 @@ export const Scene05EnableCapability: React.FC<{ durationInFrames: number }> = (
   const frame = useCurrentFrame();
   const isOn = frame >= 90;
   const activeCue = useActiveCueIndex(3, durationInFrames - 8);
+  const breadcrumbs = ['Claude App', 'Profile', 'Settings', 'Capabilities'];
 
   return (
     <AbsoluteFill>
@@ -725,13 +1005,13 @@ export const Scene05EnableCapability: React.FC<{ durationInFrames: number }> = (
       <div
         style={{
           position: 'absolute',
-          top: 124,
-          left: 110,
-          right: 110,
+          top: 112,
+          left: 100,
+          right: 100,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 24,
+          gap: 16,
         }}
       >
         <KineticHeadline
@@ -742,88 +1022,182 @@ export const Scene05EnableCapability: React.FC<{ durationInFrames: number }> = (
         />
 
         <div style={{ position: 'relative' }}>
-          <UiCard width={960} padding={32} delay={8}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
-              <ClaudeLogo size={52} />
-              <div>
-                <div style={{ fontSize: 22, fontWeight: 900, color: '#0F172A' }}>
-                  Claude Settings → Capabilities
-                </div>
-                <div style={{ fontSize: 16, color: '#64748B' }}>
-                  Required before importing any custom Skill
-                </div>
-              </div>
-            </div>
-
+          <UiCard width={1180} padding={22} delay={8}>
+            {/* Header + Breadcrumb */}
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: 24,
-                borderRadius: 18,
-                backgroundColor: isOn ? '#EFF6FF' : '#F8FAFF',
-                border: isOn ? '2px solid #2563EB' : '1px solid #CBD5E1',
-                ...focusRingStyle(activeCue >= 1, 'blue'),
+                marginBottom: 14,
+                gap: 16,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <ClaudeLogo size={42} />
+                <div>
+                  <div style={{ fontSize: 20, fontWeight: 900, color: '#0F172A' }}>
+                    Claude Settings → Capabilities
+                  </div>
+                  <div style={{ fontSize: 14, color: '#64748B' }}>
+                    Required before importing any custom Skill
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {breadcrumbs.map((crumb, idx) => (
+                  <React.Fragment key={crumb}>
+                    <span
+                      style={{
+                        padding: '5px 12px',
+                        borderRadius: 999,
+                        fontSize: 13,
+                        fontWeight: 800,
+                        backgroundColor: idx === 3 ? '#FFF7ED' : '#F1F5F9',
+                        color: idx === 3 ? '#EA580C' : '#334155',
+                        border: idx === 3 ? '1.5px solid #F97316' : '1px solid #E2E8F0',
+                      }}
+                    >
+                      {crumb}
+                    </span>
+                    {idx < breadcrumbs.length - 1 && (
+                      <span style={{ color: '#94A3B8', fontWeight: 800 }}>→</span>
+                    )}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+
+            {/* Toggle Row */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '16px 20px',
+                borderRadius: 16,
+                backgroundColor: isOn ? '#EFF6FF' : '#FEF2F2',
+                border: isOn ? '2px solid #2563EB' : '2px solid #EF4444',
+                ...focusRingStyle(activeCue >= 1, isOn ? 'blue' : 'orange'),
               }}
             >
               <div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: '#0F172A' }}>
+                <div style={{ fontSize: 20, fontWeight: 800, color: '#0F172A' }}>
                   Code execution and file creation
                 </div>
-                <div style={{ fontSize: 16, color: '#475569', marginTop: 4 }}>
+                <div style={{ fontSize: 14, color: '#475569', marginTop: 3 }}>
                   (Also shown as &quot;Create and edit files&quot; in updated UI)
                 </div>
               </div>
 
-              {/* Animated Toggle */}
-              <div
-                style={{
-                  width: 82,
-                  height: 44,
-                  borderRadius: 999,
-                  backgroundColor: isOn ? '#2563EB' : '#CBD5E1',
-                  padding: 4,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: isOn ? 'flex-end' : 'flex-start',
-                }}
-              >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                <span
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: 999,
+                    backgroundColor: isOn ? '#DCFCE7' : '#FEE2E2',
+                    color: isOn ? '#166534' : '#991B1B',
+                    fontSize: 14,
+                    fontWeight: 800,
+                  }}
+                >
+                  {isOn ? '✓ ENABLED' : '✕ DISABLED'}
+                </span>
+
+                {/* Animated Toggle */}
                 <div
                   style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: '50%',
-                    backgroundColor: '#FFFFFF',
-                    boxShadow: '0 4px 10px rgba(15,23,42,0.2)',
+                    width: 78,
+                    height: 42,
+                    borderRadius: 999,
+                    backgroundColor: isOn ? '#2563EB' : '#CBD5E1',
+                    padding: 4,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: isOn ? 'flex-end' : 'flex-start',
                   }}
-                />
+                >
+                  <div
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: '50%',
+                      backgroundColor: '#FFFFFF',
+                      boxShadow: '0 4px 10px rgba(15,23,42,0.2)',
+                    }}
+                  />
+                </div>
               </div>
             </div>
-
-            {isOn && (
-              <div
-                style={{
-                  marginTop: 20,
-                  padding: '12px 20px',
-                  borderRadius: 12,
-                  backgroundColor: '#DCFCE7',
-                  color: '#166534',
-                  fontSize: 18,
-                  fontWeight: 800,
-                }}
-              >
-                ✓ Skills Capability Enabled Successfully
-              </div>
-            )}
           </UiCard>
 
           <CursorPointer
-            x={interpolate(frame, [20, 88], [420, 835], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}
-            y={interpolate(frame, [20, 88], [320, 178], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}
+            x={interpolate(frame, [20, 88], [520, 1075], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}
+            y={interpolate(frame, [20, 88], [220, 130], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}
             clickFrame={90}
           />
         </div>
+
+        {/* Animated Capability Pipeline */}
+        <AINodeGraphPipeline
+          graphId="step03-capability-pipeline"
+          width={1240}
+          height={235}
+          studioTitle="STEP 03 WORKFLOW PIPELINE • ENABLE CAPABILITIES"
+          overviewFrame={640}
+          nodes={[
+            {
+              id: 's5-app',
+              label: 'Claude App',
+              subtitle: 'Open Profile',
+              icon: 'trigger',
+              stage: 'amber',
+              x: 420,
+              y: 340,
+              activateFrame: 30,
+              beatCaption: 'Step 1: Open Claude App & Tap Profile',
+            },
+            {
+              id: 's5-settings',
+              label: 'Capabilities',
+              subtitle: 'Settings Menu',
+              icon: 'router',
+              stage: 'blue',
+              x: 1180,
+              y: 340,
+              activateFrame: 190,
+              beatCaption: 'Step 2: Navigate to Settings → Capabilities',
+            },
+            {
+              id: 's5-toggle',
+              label: 'Code Execution',
+              subtitle: 'Toggle ON',
+              icon: 'processor',
+              stage: 'cyan',
+              x: 1960,
+              y: 340,
+              activateFrame: 360,
+              beatCaption: 'Step 3: Turn ON Code execution & file creation',
+            },
+            {
+              id: 's5-ready',
+              label: 'Skills Ready',
+              subtitle: 'Upload Unlocked',
+              icon: 'success',
+              stage: 'emerald',
+              x: 2740,
+              y: 340,
+              activateFrame: 520,
+              beatCaption: 'Step 4: Custom Skills Capability Enabled!',
+            },
+          ]}
+          edges={[
+            { id: 's5-e1', from: 's5-app', to: 's5-settings', startFrame: 90, endFrame: 190, cometColor: 'gold' },
+            { id: 's5-e2', from: 's5-settings', to: 's5-toggle', startFrame: 255, endFrame: 360, cometColor: 'cyan' },
+            { id: 's5-e3', from: 's5-toggle', to: 's5-ready', startFrame: 420, endFrame: 520, cometColor: 'cyan' },
+          ]}
+        />
       </div>
 
       <VoiceoverFocusStrip
@@ -848,6 +1222,7 @@ export const Scene05EnableCapability: React.FC<{ durationInFrames: number }> = (
 };
 
 export const Scene06UploadSkill: React.FC<{ durationInFrames: number }> = ({ durationInFrames }) => {
+  const frame = useCurrentFrame();
   const steps = [
     '1. Open claude.ai in Chrome',
     '2. Customize → Skills Tab',
@@ -855,6 +1230,7 @@ export const Scene06UploadSkill: React.FC<{ durationInFrames: number }> = ({ dur
     '4. Upload a Skill (.zip)',
   ];
   const activeStep = useActiveCueIndex(4, durationInFrames - 8);
+  const uploadDone = frame >= 260;
 
   return (
     <AbsoluteFill>
@@ -874,78 +1250,177 @@ export const Scene06UploadSkill: React.FC<{ durationInFrames: number }> = ({ dur
       <div
         style={{
           position: 'absolute',
-          top: 124,
-          left: 110,
-          right: 110,
+          top: 112,
+          left: 100,
+          right: 100,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 24,
+          gap: 16,
         }}
       >
         <KineticHeadline
           prefix="Upload"
           highlight="Custom Skill"
           accent="blue"
-          subtitle="claude.ai → Customize → Skills → Upload a Skill"
+          subtitle="claude.ai → Customize → Skills → Upload a Skill (.zip)"
         />
 
-        <UiCard width={1120} padding={30} delay={8}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {steps.map((s, idx) => (
+        <div style={{ position: 'relative' }}>
+          <UiCard width={1180} padding={20} delay={8}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: 22 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                {steps.map((s, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: 12,
+                      backgroundColor: idx <= activeStep ? '#EFF6FF' : '#F8FAFF',
+                      border: idx === activeStep ? '2px solid #2563EB' : '1px solid #E2E8F0',
+                      color: idx <= activeStep ? '#1E3A8A' : '#64748B',
+                      fontSize: 15,
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                    }}
+                  >
+                    {idx < activeStep ? '✓ ' : ''}
+                    {s}
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
                 <div
-                  key={idx}
                   style={{
-                    padding: '14px 18px',
-                    borderRadius: 14,
-                    backgroundColor: idx <= activeStep ? '#EFF6FF' : '#F8FAFF',
-                    border: idx === activeStep ? '2px solid #2563EB' : '1px solid #E2E8F0',
-                    color: idx <= activeStep ? '#1E3A8A' : '#64748B',
-                    fontSize: 19,
-                    fontWeight: 800,
+                    padding: '10px 14px',
+                    borderRadius: 12,
+                    backgroundColor: uploadDone ? '#F0FDF4' : '#F8FAFF',
+                    border: uploadDone ? '2px solid #16A34A' : '1px dashed #3B82F6',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    ...focusRingStyle(activeStep === 2, 'blue'),
                   }}
                 >
-                  {idx < activeStep ? '✓ ' : ''}
-                  {s}
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: '#2563EB' }}>ANDROID FILE PICKER</div>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: '#0F172A' }}>
+                      🗜️ claude-skill-main.zip
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: 999,
+                      backgroundColor: uploadDone ? '#16A34A' : '#DBEAFE',
+                      color: uploadDone ? '#FFFFFF' : '#1D4ED8',
+                      fontSize: 12,
+                      fontWeight: 800,
+                    }}
+                  >
+                    {uploadDone ? '✓ SKILL LIVE' : 'UPLOADING'}
+                  </span>
                 </div>
-              ))}
-            </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 18 }}>
-              <div
-                style={{
-                  padding: 20,
-                  borderRadius: 16,
-                  backgroundColor: '#F8FAFF',
-                  border: '1px dashed #3B82F6',
-                  ...focusRingStyle(activeStep === 2, 'blue'),
-                }}
-              >
-                <div style={{ fontSize: 15, fontWeight: 800, color: '#2563EB' }}>ANDROID FILE PICKER</div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: '#0F172A', marginTop: 6 }}>
-                  Selected: claude-skill-main.zip
+                <RainbowProgressBar startFrame={160} endFrame={260} label="Uploading to Claude Skills..." />
+
+                <div
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 10,
+                    backgroundColor: '#FFF7ED',
+                    border: '1px solid #FED7AA',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    color: '#9A3412',
+                  }}
+                >
+                  Tip: Mobile browser par issue ho toh Chrome → Desktop site ON karein.
                 </div>
               </div>
-
-              <RainbowProgressBar startFrame={160} endFrame={260} label="Uploading to Claude Skills..." />
-
-              <div
-                style={{
-                  padding: '10px 16px',
-                  borderRadius: 12,
-                  backgroundColor: '#FFF7ED',
-                  border: '1px solid #FED7AA',
-                  fontSize: 16,
-                  fontWeight: 700,
-                  color: '#9A3412',
-                }}
-              >
-                Tip: Mobile browser par issue ho toh Chrome → Desktop site ON karein.
-              </div>
             </div>
-          </div>
-        </UiCard>
+          </UiCard>
+
+          <CursorPointer
+            x={interpolate(frame, [25, 88], [340, 820], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}
+            y={interpolate(frame, [25, 88], [160, 56], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}
+            clickFrame={90}
+          />
+        </div>
+
+        {/* Animated Upload Workflow Pipeline */}
+        <AINodeGraphPipeline
+          graphId="step04-upload-pipeline"
+          width={1240}
+          height={235}
+          studioTitle="STEP 04 WORKFLOW PIPELINE • UPLOAD SKILL ZIP"
+          overviewFrame={980}
+          nodes={[
+            {
+              id: 's6-chrome',
+              label: 'claude.ai',
+              subtitle: 'Login in Chrome',
+              icon: 'trigger',
+              stage: 'amber',
+              x: 340,
+              y: 340,
+              activateFrame: 30,
+              beatCaption: 'Step 1: Open claude.ai & Sign In',
+            },
+            {
+              id: 's6-tab',
+              label: 'Customize',
+              subtitle: 'Open Skills Tab',
+              icon: 'prompt',
+              stage: 'blue',
+              x: 960,
+              y: 340,
+              activateFrame: 220,
+              beatCaption: 'Step 2: Go to Customize → Skills',
+            },
+            {
+              id: 's6-create',
+              label: '+ Create Skill',
+              subtitle: 'Upload Modal',
+              icon: 'router',
+              stage: 'cyan',
+              x: 1580,
+              y: 340,
+              activateFrame: 420,
+              beatCaption: 'Step 3: Tap + and select Create Skill',
+            },
+            {
+              id: 's6-picker',
+              label: 'Select .zip',
+              subtitle: 'Android Downloads',
+              icon: 'agent',
+              stage: 'cyan',
+              x: 2200,
+              y: 340,
+              activateFrame: 620,
+              beatCaption: 'Step 4: Pick verified Skill ZIP file',
+            },
+            {
+              id: 's6-live',
+              label: 'Skill Appears!',
+              subtitle: 'Ready in Claude',
+              icon: 'success',
+              stage: 'emerald',
+              x: 2820,
+              y: 340,
+              activateFrame: 820,
+              beatCaption: 'Step 5: Custom Skill Installed & Active!',
+            },
+          ]}
+          edges={[
+            { id: 's6-e1', from: 's6-chrome', to: 's6-tab', startFrame: 110, endFrame: 220, cometColor: 'gold' },
+            { id: 's6-e2', from: 's6-tab', to: 's6-create', startFrame: 310, endFrame: 420, cometColor: 'cyan' },
+            { id: 's6-e3', from: 's6-create', to: 's6-picker', startFrame: 510, endFrame: 620, cometColor: 'gold' },
+            { id: 's6-e4', from: 's6-picker', to: 's6-live', startFrame: 710, endFrame: 820, cometColor: 'cyan' },
+          ]}
+        />
       </div>
 
       <VoiceoverFocusStrip
