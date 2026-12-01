@@ -29,6 +29,7 @@ import {
   useActiveCueIndex,
 } from '../components/VoiceoverFocus';
 import { AINodeGraphPipeline } from '../components/AINodeGraphPipeline';
+import { FloatingSearchPill } from '../components/MotionRefPack';
 
 export const Scene01Intro: React.FC<{ durationInFrames: number }> = ({ durationInFrames }) => {
   const frame = useCurrentFrame();
@@ -481,34 +482,34 @@ export const Scene03OpenGitHub: React.FC<{ durationInFrames: number }> = ({ dura
 
         <div style={{ position: 'relative' }}>
           <UiCard width={1240} padding={20} delay={8}>
-            {/* Android Chrome Address Bar */}
+            {/* Animated Floating Search Pill (Ref Video 2 & 4 Style) */}
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: 14,
-                padding: '10px 18px',
-                borderRadius: 12,
-                backgroundColor: '#F1F5F9',
-                marginBottom: 14,
+                marginBottom: 16,
+                padding: 4,
+                borderRadius: 999,
                 ...focusRingStyle(activeCue === 0 || activeCue === 1, 'blue'),
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <GitHubLogo size={28} />
-                <span style={{ fontSize: 18, fontWeight: 700, color: '#0F172A' }}>
-                  https://github.com/search?q=claude-agent-skills
-                </span>
-              </div>
+              <FloatingSearchPill
+                query="github.com/search?q=claude-agent-skills"
+                startFrame={12}
+                charsPerFrame={1.1}
+                width={820}
+              />
               <span
                 style={{
-                  padding: '4px 12px',
+                  padding: '6px 14px',
                   borderRadius: 999,
                   backgroundColor: '#DBEAFE',
                   color: '#1D4ED8',
                   fontSize: 12,
                   fontWeight: 800,
+                  whiteSpace: 'nowrap',
                 }}
               >
                 📱 ANDROID CHROME

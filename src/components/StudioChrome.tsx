@@ -214,11 +214,15 @@ export const KineticHeadline: React.FC<{
       ? 'linear-gradient(135deg, #2563EB 0%, #3B82F6 100%)'
       : 'linear-gradient(135deg, #F97316 0%, #EA580C 100%)';
 
+  const focusBlur = interpolate(s, [0, 1], [12, 0], { extrapolateRight: 'clamp' });
+  const focusScale = interpolate(s, [0, 1], [1.06, 1]);
+
   return (
     <div
       style={{
         textAlign: 'center',
-        transform: `translateY(${interpolate(s, [0, 1], [26, 0])}px)`,
+        transform: `translateY(${interpolate(s, [0, 1], [26, 0])}px) scale(${focusScale})`,
+        filter: `blur(${focusBlur}px)`,
         opacity: s,
       }}
     >

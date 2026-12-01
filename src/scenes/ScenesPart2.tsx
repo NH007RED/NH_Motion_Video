@@ -28,6 +28,7 @@ import {
   useActiveCueIndex,
 } from '../components/VoiceoverFocus';
 import { AINodeGraphPipeline } from '../components/AINodeGraphPipeline';
+import { ChatBubbleCTA, FilmstripRibbon } from '../components/MotionRefPack';
 
 export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = ({
   durationInFrames,
@@ -160,10 +161,14 @@ export const Scene07VideoEditingSkill: React.FC<{ durationInFrames: number }> = 
                   borderRadius: 12,
                   backgroundColor: '#FFFFFF',
                   border: '1px solid #E2E8F0',
+                  marginBottom: 10,
                 }}
               >
                 <AudioWaveform bars={34} color="#2563EB" />
               </div>
+
+              {/* Curving 3D Filmstrip Ribbon (Ref Video 1 Style) */}
+              <FilmstripRibbon />
             </div>
           </UiCard>
         </div>
@@ -893,6 +898,9 @@ export const Scene11Outro: React.FC<{ durationInFrames: number }> = ({ durationI
             clickFrame={120}
           />
         </div>
+
+        {/* iMessage-Style Blue Chat Bubble CTA (Ref Video 2 Style) */}
+        <ChatBubbleCTA text="Let's build real AI & Android projects together!" startFrame={140} />
       </div>
 
       <VoiceoverFocusStrip
