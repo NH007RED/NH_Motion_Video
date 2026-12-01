@@ -62,13 +62,13 @@ export const Scene01Intro: React.FC<{ durationInFrames: number }> = ({ durationI
       <div
         style={{
           position: 'absolute',
-          top: 132,
+          top: 112,
           left: 110,
           right: 110,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 34,
+          gap: 18,
         }}
       >
         <KineticHeadline
@@ -78,21 +78,21 @@ export const Scene01Intro: React.FC<{ durationInFrames: number }> = ({ durationI
           subtitle="Video Editing & Android UI/UX Design Workflows"
         />
 
-        <UiCard width={1140} padding={36} delay={10}>
+        <UiCard width={1240} padding={24} delay={10}>
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: 32,
-              marginBottom: 34,
+              gap: 28,
+              marginBottom: 20,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 18, padding: 10, borderRadius: 18, ...focusRingStyle(activeCue === 1, 'blue') }}>
-              <GitHubLogo size={84} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: 8, borderRadius: 18, ...focusRingStyle(activeCue === 1, 'blue') }}>
+              <GitHubLogo size={68} />
               <div>
-                <div style={{ fontSize: 24, fontWeight: 800, color: '#0F172A' }}>GitHub</div>
-                <div style={{ fontSize: 17, fontWeight: 600, color: '#64748B' }}>
+                <div style={{ fontSize: 22, fontWeight: 800, color: '#0F172A' }}>GitHub</div>
+                <div style={{ fontSize: 15, fontWeight: 600, color: '#64748B' }}>
                   Open-Source SKILL.md Repos
                 </div>
               </div>
@@ -127,21 +127,21 @@ export const Scene01Intro: React.FC<{ durationInFrames: number }> = ({ durationI
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 18, padding: 10, borderRadius: 18, ...focusRingStyle(activeCue === 1, 'orange') }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: 8, borderRadius: 18, ...focusRingStyle(activeCue === 1, 'orange') }}>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 24, fontWeight: 800, color: '#0F172A' }}>Claude AI</div>
-                <div style={{ fontSize: 17, fontWeight: 600, color: '#64748B' }}>
+                <div style={{ fontSize: 22, fontWeight: 800, color: '#0F172A' }}>Claude AI</div>
+                <div style={{ fontSize: 15, fontWeight: 600, color: '#64748B' }}>
                   Specialized Capabilities
                 </div>
               </div>
-              <ClaudeLogo size={84} />
+              <ClaudeLogo size={68} />
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
             <div
               style={{
-                padding: 24,
+                padding: 18,
                 borderRadius: 18,
                 background: 'linear-gradient(135deg, #EFF6FF 0%, #F8FAFF 100%)',
                 border: '1px solid #BFDBFE',
@@ -150,20 +150,20 @@ export const Scene01Intro: React.FC<{ durationInFrames: number }> = ({ durationI
                 ...focusRingStyle(activeCue === 2, 'blue'),
               }}
             >
-              <div style={{ fontSize: 14, fontWeight: 800, color: '#2563EB', letterSpacing: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: '#2563EB', letterSpacing: 1 }}>
                 SKILL MODULE 01
               </div>
-              <div style={{ fontSize: 26, fontWeight: 900, color: '#0F172A', marginTop: 6 }}>
+              <div style={{ fontSize: 22, fontWeight: 900, color: '#0F172A', marginTop: 4 }}>
                 VIDEO EDITING SKILL
               </div>
-              <div style={{ fontSize: 17, color: '#475569', marginTop: 8 }}>
+              <div style={{ fontSize: 15, color: '#475569', marginTop: 6 }}>
                 Timeline • Trim • Split • Audio • MP4 Export
               </div>
             </div>
 
             <div
               style={{
-                padding: 24,
+                padding: 18,
                 borderRadius: 18,
                 background: 'linear-gradient(135deg, #FFF7ED 0%, #F8FAFF 100%)',
                 border: '1px solid #FED7AA',
@@ -172,18 +172,77 @@ export const Scene01Intro: React.FC<{ durationInFrames: number }> = ({ durationI
                 ...focusRingStyle(activeCue === 2, 'orange'),
               }}
             >
-              <div style={{ fontSize: 14, fontWeight: 800, color: '#EA580C', letterSpacing: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: '#EA580C', letterSpacing: 1 }}>
                 SKILL MODULE 02
               </div>
-              <div style={{ fontSize: 26, fontWeight: 900, color: '#0F172A', marginTop: 6 }}>
+              <div style={{ fontSize: 22, fontWeight: 900, color: '#0F172A', marginTop: 4 }}>
                 ANDROID UI/UX DESIGN SKILL
               </div>
-              <div style={{ fontSize: 17, color: '#475569', marginTop: 8 }}>
+              <div style={{ fontSize: 15, color: '#475569', marginTop: 6 }}>
                 Material 3 • Jetpack Compose • Mobile Screens
               </div>
             </div>
           </div>
         </UiCard>
+
+        <AINodeGraphPipeline
+          graphId="scene1-intro-pipeline"
+          width={1240}
+          height={230}
+          studioTitle="INTRO WORKFLOW PIPELINE • GITHUB TO CLAUDE"
+          overviewFrame={640}
+          nodes={[
+            {
+              id: 's1-trigger',
+              label: 'GitHub Repo',
+              subtitle: 'Open-Source Skills',
+              icon: 'trigger',
+              stage: 'amber',
+              x: 360,
+              y: 340,
+              activateFrame: 40,
+              beatCaption: 'Step 1 — Pick custom SKILL.md repo from GitHub',
+            },
+            {
+              id: 's1-router',
+              label: 'Import to Claude',
+              subtitle: 'Capabilities Upload',
+              icon: 'prompt',
+              stage: 'blue',
+              x: 1020,
+              y: 340,
+              activateFrame: 190,
+              beatCaption: 'Step 2 — Import skill ZIP into Claude AI',
+            },
+            {
+              id: 's1-agent',
+              label: 'Video & Android UI',
+              subtitle: 'Specialized Rules',
+              icon: 'agent',
+              stage: 'cyan',
+              x: 1680,
+              y: 340,
+              activateFrame: 360,
+              beatCaption: 'Step 3 — Unlock Video Editing & Android UI/UX workflows',
+            },
+            {
+              id: 's1-success',
+              label: 'Ready to Build',
+              subtitle: 'Step-by-Step Guide',
+              icon: 'success',
+              stage: 'emerald',
+              x: 2340,
+              y: 340,
+              activateFrame: 530,
+              beatCaption: 'Complete — Let’s start the step-by-step tutorial!',
+            },
+          ]}
+          edges={[
+            { id: 's1-e1', from: 's1-trigger', to: 's1-router', startFrame: 110, endFrame: 190, cometColor: 'gold' },
+            { id: 's1-e2', from: 's1-router', to: 's1-agent', startFrame: 260, endFrame: 360, cometColor: 'cyan' },
+            { id: 's1-e3', from: 's1-agent', to: 's1-success', startFrame: 430, endFrame: 530, cometColor: 'gold' },
+          ]}
+        />
       </div>
 
       <VoiceoverFocusStrip
@@ -706,13 +765,13 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
       <div
         style={{
           position: 'absolute',
-          top: 114,
+          top: 106,
           left: 100,
           right: 100,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 18,
+          gap: 14,
         }}
       >
         <KineticHeadline
@@ -723,19 +782,19 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
         />
 
         <div style={{ position: 'relative' }}>
-          <UiCard width={1180} padding={24} delay={8}>
+          <UiCard width={1240} padding={18} delay={8}>
             {/* Repo & Code Download Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <div style={{ fontSize: 20, fontWeight: 800, color: '#0F172A' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <div style={{ fontSize: 19, fontWeight: 800, color: '#0F172A' }}>
                 📦 nh-dev / claude-video-editor-skill
               </div>
               <div
                 style={{
-                  padding: '8px 20px',
+                  padding: '6px 18px',
                   borderRadius: 12,
                   backgroundColor: '#16A34A',
                   color: '#FFFFFF',
-                  fontSize: 17,
+                  fontSize: 16,
                   fontWeight: 800,
                   ...focusRingStyle(activeCue === 0, 'green'),
                 }}
@@ -753,25 +812,25 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
             {/* ZIP Folder Structure Comparison */}
             <div
               style={{
-                marginTop: 18,
+                marginTop: 12,
                 display: 'grid',
                 gridTemplateColumns: '1.15fr 1fr',
-                gap: 20,
+                gap: 16,
               }}
             >
               {/* Valid ZIP Folder Tree with Right-Click on SKILL.md */}
               <div
                 style={{
                   position: 'relative',
-                  padding: 18,
+                  padding: 14,
                   borderRadius: 16,
                   backgroundColor: verifiedGreen ? '#F0FDF4' : '#F8FAFF',
                   border: verifiedGreen ? '2px solid #16A34A' : '1px solid #CBD5E1',
                   ...focusRingStyle(activeCue >= 1, 'green'),
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <span style={{ fontSize: 14, fontWeight: 900, color: '#2563EB' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <span style={{ fontSize: 13, fontWeight: 900, color: '#2563EB' }}>
                     🗜️ claude-skill-main.zip (FOLDER STRUCTURE)
                   </span>
                   {verifiedGreen && (
@@ -780,11 +839,11 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 6,
-                        padding: '4px 12px',
+                        padding: '3px 10px',
                         borderRadius: 999,
                         backgroundColor: '#16A34A',
                         color: '#FFFFFF',
-                        fontSize: 13,
+                        fontSize: 12,
                         fontWeight: 800,
                       }}
                     >
@@ -796,8 +855,8 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
                 <div
                   style={{
                     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                    fontSize: 16,
-                    lineHeight: 1.75,
+                    fontSize: 14,
+                    lineHeight: 1.5,
                     color: '#0F172A',
                   }}
                 >
@@ -809,8 +868,8 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
                     style={{
                       paddingLeft: 20,
                       paddingRight: 12,
-                      paddingTop: 4,
-                      paddingBottom: 4,
+                      paddingTop: 3,
+                      paddingBottom: 3,
                       marginTop: 2,
                       borderRadius: 10,
                       backgroundColor: rightClickMenuOpen ? '#DCFCE7' : '#EFF6FF',
@@ -823,7 +882,7 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
                     }}
                   >
                     <span>└── 📄 SKILL.md</span>
-                    <span style={{ fontSize: 13, fontFamily: FONT_FAMILY }}>
+                    <span style={{ fontSize: 12, fontFamily: FONT_FAMILY }}>
                       {verifiedGreen ? '✓ GREEN CHECKED' : 'Right-Click'}
                     </span>
                   </div>
@@ -835,8 +894,8 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
                     style={{
                       position: 'absolute',
                       right: 26,
-                      bottom: 18,
-                      width: 220,
+                      bottom: 12,
+                      width: 210,
                       padding: 8,
                       borderRadius: 14,
                       backgroundColor: '#FFFFFF',
@@ -847,16 +906,16 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
                       zIndex: 20,
                     }}
                   >
-                    <div style={{ fontSize: 11, fontWeight: 800, color: '#64748B', padding: '4px 10px' }}>
+                    <div style={{ fontSize: 11, fontWeight: 800, color: '#64748B', padding: '3px 10px' }}>
                       RIGHT-CLICK MENU
                     </div>
                     <div
                       style={{
-                        padding: '7px 10px',
+                        padding: '6px 10px',
                         borderRadius: 8,
                         backgroundColor: '#DCFCE7',
                         color: '#166534',
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: 800,
                         display: 'flex',
                         alignItems: 'center',
@@ -866,7 +925,7 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
                       <span>Verify SKILL.md</span>
                       <span>✓</span>
                     </div>
-                    <div style={{ padding: '6px 10px', fontSize: 13, color: '#475569', fontWeight: 600 }}>
+                    <div style={{ padding: '5px 10px', fontSize: 12, color: '#475569', fontWeight: 600 }}>
                       Preview Markdown
                     </div>
                   </div>
@@ -876,7 +935,7 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
               {/* Invalid ZIP Folder Tree with Red Cross Icon */}
               <div
                 style={{
-                  padding: 18,
+                  padding: 14,
                   borderRadius: 16,
                   backgroundColor: '#FEF2F2',
                   border: '2px solid #EF4444',
@@ -887,8 +946,8 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
                 }}
               >
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                    <span style={{ fontSize: 14, fontWeight: 900, color: '#B91C1C' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                    <span style={{ fontSize: 13, fontWeight: 900, color: '#B91C1C' }}>
                       🗜️ random-archive.zip (INVALID)
                     </span>
                     <span
@@ -896,11 +955,11 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 6,
-                        padding: '4px 12px',
+                        padding: '3px 10px',
                         borderRadius: 999,
                         backgroundColor: '#EF4444',
                         color: '#FFFFFF',
-                        fontSize: 13,
+                        fontSize: 12,
                         fontWeight: 800,
                       }}
                     >
@@ -911,8 +970,8 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
                   <div
                     style={{
                       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                      fontSize: 16,
-                      lineHeight: 1.75,
+                      fontSize: 14,
+                      lineHeight: 1.5,
                       color: '#7F1D1D',
                     }}
                   >
@@ -928,17 +987,17 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
                 {/* Big Red Cross Warning Banner */}
                 <div
                   style={{
-                    marginTop: 12,
-                    padding: '10px 14px',
+                    marginTop: 8,
+                    padding: '8px 12px',
                     borderRadius: 12,
                     backgroundColor: '#FEE2E2',
                     border: '1px solid #FCA5A5',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 12,
+                    gap: 10,
                   }}
                 >
-                  <svg width={28} height={28} viewBox="0 0 24 24" fill="none">
+                  <svg width={24} height={24} viewBox="0 0 24 24" fill="none">
                     <circle cx="12" cy="12" r="10" fill="#EF4444" />
                     <path
                       d="M8.5 8.5L15.5 15.5M15.5 8.5L8.5 15.5"
@@ -947,7 +1006,7 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
                       strokeLinecap="round"
                     />
                   </svg>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: '#991B1B' }}>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: '#991B1B' }}>
                     Agar .md file nahi mili → Red Cross (Upload Fail)
                   </div>
                 </div>
@@ -957,6 +1016,65 @@ export const Scene04DownloadZip: React.FC<{ durationInFrames: number }> = ({ dur
 
           <CursorPointer x={cursorX} y={cursorY} clickFrame={frame < 140 ? 78 : 230} />
         </div>
+
+        <AINodeGraphPipeline
+          graphId="step02-download-zip-pipeline"
+          width={1240}
+          height={225}
+          studioTitle="STEP 02 WORKFLOW PIPELINE • DOWNLOAD & VERIFY ZIP"
+          overviewFrame={800}
+          nodes={[
+            {
+              id: 's4-trigger',
+              label: '<> Code Button',
+              subtitle: 'Tap Green Button',
+              icon: 'trigger',
+              stage: 'amber',
+              x: 360,
+              y: 340,
+              activateFrame: 50,
+              beatCaption: 'Step 1 — Tap green <> Code button in GitHub repo',
+            },
+            {
+              id: 's4-router',
+              label: 'Download ZIP',
+              subtitle: 'Save to Downloads',
+              icon: 'processor',
+              stage: 'blue',
+              x: 1020,
+              y: 340,
+              activateFrame: 220,
+              beatCaption: 'Step 2 — Download claude-skill-main.zip to phone',
+            },
+            {
+              id: 's4-agent',
+              label: 'Inspect Folder',
+              subtitle: 'Check SKILL.md',
+              icon: 'router',
+              stage: 'cyan',
+              x: 1680,
+              y: 340,
+              activateFrame: 430,
+              beatCaption: 'Step 3 — Verify SKILL.md exists inside folder',
+            },
+            {
+              id: 's4-success',
+              label: 'ZIP Verified ✓',
+              subtitle: 'Ready for Upload',
+              icon: 'success',
+              stage: 'emerald',
+              x: 2340,
+              y: 340,
+              activateFrame: 660,
+              beatCaption: 'Complete — Valid .md found, ready for Claude upload!',
+            },
+          ]}
+          edges={[
+            { id: 's4-e1', from: 's4-trigger', to: 's4-router', startFrame: 130, endFrame: 220, cometColor: 'gold' },
+            { id: 's4-e2', from: 's4-router', to: 's4-agent', startFrame: 310, endFrame: 430, cometColor: 'cyan' },
+            { id: 's4-e3', from: 's4-agent', to: 's4-success', startFrame: 530, endFrame: 660, cometColor: 'gold' },
+          ]}
+        />
       </div>
 
       <VoiceoverFocusStrip

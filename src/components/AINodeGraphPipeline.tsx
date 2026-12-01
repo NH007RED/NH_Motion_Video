@@ -334,7 +334,7 @@ export const AINodeGraphPipeline: React.FC<AINodeGraphPipelineProps> = ({
       {enableSfx &&
         nodes.map((n, idx) => {
           if (idx === 0 && n.activateFrame <= 2) return null;
-          const isSuccess = n.stage === 'success';
+          const isSuccess = n.stage === 'emerald' || n.icon === 'success';
           return (
             <Sequence
               key={`sfx-${n.id}`}

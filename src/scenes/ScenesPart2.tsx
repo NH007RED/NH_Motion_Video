@@ -675,13 +675,13 @@ export const Scene10ImportantTips: React.FC<{ durationInFrames: number }> = ({
       <div
         style={{
           position: 'absolute',
-          top: 124,
+          top: 110,
           left: 100,
           right: 100,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 26,
+          gap: 16,
         }}
       >
         <KineticHeadline
@@ -691,12 +691,12 @@ export const Scene10ImportantTips: React.FC<{ durationInFrames: number }> = ({
           subtitle="Stay safe and keep your Claude Skills up to date"
         />
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24, width: 1240 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20, width: 1240 }}>
           {tips.map((t, idx) => (
             <UiCard
               key={idx}
               width="100%"
-              padding={28}
+              padding={20}
               delay={10 + idx * 12}
               style={focusRingStyle(
                 (idx === 0 && (activeCue === 0 || activeCue === 1)) ||
@@ -705,11 +705,11 @@ export const Scene10ImportantTips: React.FC<{ durationInFrames: number }> = ({
                 'orange'
               )}
             >
-              <div style={{ fontSize: 15, fontWeight: 900, color: '#EA580C' }}>CARD {t.num}</div>
-              <div style={{ fontSize: 24, fontWeight: 900, color: '#0F172A', marginTop: 8 }}>
+              <div style={{ fontSize: 13, fontWeight: 900, color: '#EA580C' }}>CARD {t.num}</div>
+              <div style={{ fontSize: 21, fontWeight: 900, color: '#0F172A', marginTop: 6 }}>
                 🛡️ {t.title}
               </div>
-              <div style={{ fontSize: 17, color: '#475569', marginTop: 10, lineHeight: 1.45 }}>
+              <div style={{ fontSize: 15, color: '#475569', marginTop: 6, lineHeight: 1.4 }}>
                 {t.desc}
               </div>
             </UiCard>
@@ -719,6 +719,65 @@ export const Scene10ImportantTips: React.FC<{ durationInFrames: number }> = ({
         <div style={{ borderRadius: 16, ...focusRingStyle(activeCue === 2, 'blue') }}>
           <StrikeMyth myth="GitHub Auto-Syncs to Claude" truth="Re-upload Updated ZIP" startFrame={120} />
         </div>
+
+        <AINodeGraphPipeline
+          graphId="tips-security-pipeline"
+          width={1240}
+          height={235}
+          studioTitle="SECURITY & SYNC WORKFLOW PIPELINE"
+          overviewFrame={750}
+          nodes={[
+            {
+              id: 's10-trigger',
+              label: 'Verify Source',
+              subtitle: 'Trusted GitHub Repo',
+              icon: 'trigger',
+              stage: 'amber',
+              x: 360,
+              y: 340,
+              activateFrame: 45,
+              beatCaption: 'Tip 1 — Never download unknown Skills blindly',
+            },
+            {
+              id: 's10-router',
+              label: 'Review SKILL.md',
+              subtitle: 'Audit Instructions',
+              icon: 'prompt',
+              stage: 'blue',
+              x: 1020,
+              y: 340,
+              activateFrame: 210,
+              beatCaption: 'Tip 2 — Review SKILL.md & scripts before upload',
+            },
+            {
+              id: 's10-agent',
+              label: 'Manual Re-Upload',
+              subtitle: 'No Auto-Sync',
+              icon: 'processor',
+              stage: 'cyan',
+              x: 1680,
+              y: 340,
+              activateFrame: 410,
+              beatCaption: 'Tip 3 — Re-upload updated ZIP manually',
+            },
+            {
+              id: 's10-success',
+              label: 'Prompt Tested ✓',
+              subtitle: 'Safe & Verified',
+              icon: 'success',
+              stage: 'emerald',
+              x: 2340,
+              y: 340,
+              activateFrame: 620,
+              beatCaption: 'Complete — Always test with real prompts!',
+            },
+          ]}
+          edges={[
+            { id: 's10-e1', from: 's10-trigger', to: 's10-router', startFrame: 125, endFrame: 210, cometColor: 'gold' },
+            { id: 's10-e2', from: 's10-router', to: 's10-agent', startFrame: 300, endFrame: 410, cometColor: 'cyan' },
+            { id: 's10-e3', from: 's10-agent', to: 's10-success', startFrame: 510, endFrame: 620, cometColor: 'gold' },
+          ]}
+        />
       </div>
 
       <VoiceoverFocusStrip
@@ -794,13 +853,13 @@ export const Scene11Outro: React.FC<{ durationInFrames: number }> = ({ durationI
       <div
         style={{
           position: 'absolute',
-          top: 124,
+          top: 108,
           left: 110,
           right: 110,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 24,
+          gap: 14,
         }}
       >
         <KineticHeadline
@@ -811,25 +870,25 @@ export const Scene11Outro: React.FC<{ durationInFrames: number }> = ({ durationI
         />
 
         <div style={{ position: 'relative' }}>
-          <UiCard width={980} padding={32} delay={8}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 36 }}>
+          <UiCard width={1240} padding={20} delay={8}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 28 }}>
               {/* Circular Render Ring + Confetti */}
-              <div style={{ position: 'relative', width: 170, height: 170, display: 'grid', placeItems: 'center' }}>
+              <div style={{ position: 'relative', width: 132, height: 132, display: 'grid', placeItems: 'center' }}>
                 {confetti.map((c, idx) => (
                   <div
                     key={idx}
                     style={{
                       position: 'absolute',
-                      width: 10,
-                      height: 10,
+                      width: 9,
+                      height: 9,
                       borderRadius: 3,
                       backgroundColor: c.color,
                       opacity: c.opacity,
-                      transform: `translate(${c.x}px, ${c.y}px)`,
+                      transform: `translate(${c.x * 0.8}px, ${c.y * 0.8}px)`,
                     }}
                   />
                 ))}
-                <svg width="160" height="160" viewBox="0 0 160 160">
+                <svg width="124" height="124" viewBox="0 0 160 160">
                   <circle cx="80" cy="80" r="66" stroke="#E2E8F0" strokeWidth="14" fill="none" />
                   <circle
                     cx="80"
@@ -844,7 +903,7 @@ export const Scene11Outro: React.FC<{ durationInFrames: number }> = ({ durationI
                     transform="rotate(-90 80 80)"
                   />
                 </svg>
-                <div style={{ position: 'absolute', fontSize: 28, fontWeight: 900, color: '#0F172A' }}>
+                <div style={{ position: 'absolute', fontSize: 24, fontWeight: 900, color: '#0F172A' }}>
                   {ringPct}%
                 </div>
               </div>
@@ -853,8 +912,8 @@ export const Scene11Outro: React.FC<{ durationInFrames: number }> = ({ durationI
               <div
                 style={{
                   flex: 1,
-                  padding: 26,
-                  borderRadius: 22,
+                  padding: '18px 24px',
+                  borderRadius: 20,
                   backgroundColor: '#F8FAFF',
                   border: '1px solid #CBD5E1',
                   display: 'flex',
@@ -863,11 +922,11 @@ export const Scene11Outro: React.FC<{ durationInFrames: number }> = ({ durationI
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                  <ClaudeLogo size={54} />
-                  <GitHubLogo size={54} />
+                  <ClaudeLogo size={48} />
+                  <GitHubLogo size={48} />
                   <div>
-                    <div style={{ fontSize: 24, fontWeight: 900, color: '#0F172A' }}>NH Developer</div>
-                    <div style={{ fontSize: 16, color: '#475569' }}>
+                    <div style={{ fontSize: 22, fontWeight: 900, color: '#0F172A' }}>NH Developer</div>
+                    <div style={{ fontSize: 15, color: '#475569' }}>
                       Practical AI &amp; Android Tutorials
                     </div>
                   </div>
@@ -875,11 +934,11 @@ export const Scene11Outro: React.FC<{ durationInFrames: number }> = ({ durationI
 
                 <div
                   style={{
-                    padding: '14px 28px',
+                    padding: '12px 26px',
                     borderRadius: 999,
                     backgroundColor: isFollowing ? '#16A34A' : '#2563EB',
                     color: '#FFFFFF',
-                    fontSize: 20,
+                    fontSize: 18,
                     fontWeight: 800,
                     transform: `scale(${isFollowing ? interpolate(btnScale, [0, 1], [0.92, 1]) : 1})`,
                     boxShadow: '0 10px 24px rgba(37, 99, 235, 0.25)',
@@ -893,14 +952,73 @@ export const Scene11Outro: React.FC<{ durationInFrames: number }> = ({ durationI
           </UiCard>
 
           <CursorPointer
-            x={interpolate(frame, [40, 118], [500, 825], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}
-            y={interpolate(frame, [40, 118], [220, 130], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}
+            x={interpolate(frame, [40, 118], [620, 1085], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}
+            y={interpolate(frame, [40, 118], [160, 86], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}
             clickFrame={120}
           />
         </div>
 
         {/* iMessage-Style Blue Chat Bubble CTA (Ref Video 2 Style) */}
         <ChatBubbleCTA text="Let's build real AI & Android projects together!" startFrame={140} />
+
+        <AINodeGraphPipeline
+          graphId="outro-learn-build-pipeline"
+          width={1240}
+          height={225}
+          studioTitle="FINAL WORKFLOW PIPELINE • LEARN & BUILD"
+          overviewFrame={560}
+          nodes={[
+            {
+              id: 's11-trigger',
+              label: 'GitHub Skill ZIP',
+              subtitle: 'Picked & Verified',
+              icon: 'trigger',
+              stage: 'amber',
+              x: 360,
+              y: 340,
+              activateFrame: 35,
+              beatCaption: 'Step 1 — GitHub Skill ZIP downloaded & verified',
+            },
+            {
+              id: 's11-router',
+              label: 'Claude AI Setup',
+              subtitle: 'Uploaded & Active',
+              icon: 'router',
+              stage: 'blue',
+              x: 1020,
+              y: 340,
+              activateFrame: 155,
+              beatCaption: 'Step 2 — Imported & enabled inside Claude AI',
+            },
+            {
+              id: 's11-agent',
+              label: 'Real Projects',
+              subtitle: 'Video & Android UI',
+              icon: 'agent',
+              stage: 'cyan',
+              x: 1680,
+              y: 340,
+              activateFrame: 300,
+              beatCaption: 'Step 3 — Build real AI & Android apps practically',
+            },
+            {
+              id: 's11-success',
+              label: 'NH Developer',
+              subtitle: 'Like • Subscribe • Share',
+              icon: 'success',
+              stage: 'emerald',
+              x: 2340,
+              y: 340,
+              activateFrame: 460,
+              beatCaption: 'Complete — Subscribe to NH Developer for more!',
+            },
+          ]}
+          edges={[
+            { id: 's11-e1', from: 's11-trigger', to: 's11-router', startFrame: 95, endFrame: 155, cometColor: 'gold' },
+            { id: 's11-e2', from: 's11-router', to: 's11-agent', startFrame: 225, endFrame: 300, cometColor: 'cyan' },
+            { id: 's11-e3', from: 's11-agent', to: 's11-success', startFrame: 375, endFrame: 460, cometColor: 'gold' },
+          ]}
+        />
       </div>
 
       <VoiceoverFocusStrip
